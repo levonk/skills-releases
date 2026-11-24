@@ -255,3 +255,9 @@ itself requires (e.g. `tmux`, `git`, `ssh`, `rsync`).
   see `references/flake-templates/package-extraction.md`. The
   `buildNpmPackage` derivation maps directly onto the `package.nix` shape
   nixpkgs expects for Step 28b.
+- **Runtime self-mutation audit (Step 4c)**: the registry tarball can wrap an
+  *application* with an in-app updater, rollback, or self-repair path — the
+  same read-only-store failure as `prebuilt-tarball.md`. Run
+  `scripts/detect-self-mutation.sh` and see
+  `references/architecture-analysis.md` — Prebuilt Apps with In-Place
+  Self-Mutation.

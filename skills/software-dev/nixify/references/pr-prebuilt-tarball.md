@@ -152,6 +152,16 @@ This project is inherently `$SCOPE_FAMILY`-only — it depends on platform-speci
 
 <!-- END conditional: Platform Scope (Inherent Platform Specificity) -->
 
+<!-- BEGIN conditional: Self-Mutation Guard Caveat -->
+<!-- INCLUDE this section ONLY when self_mutation_guard_added=true (Step 4c). -->
+<!-- If self_mutation_guard_added=false, DELETE everything from "BEGIN conditional" to "END conditional". -->
+
+## Self-mutation guard caveat
+
+This PR includes a source patch that gates the app's in-place self-mutation paths (in-app updater, rollback, self-repair) behind a store-path detection check — the packaged binary runs from the read-only Nix store, where those writes always fail. **The guard only takes effect in the first release built after merge** — the already-shipped binary this flake wraps keeps the old behavior until the next upstream release.
+
+<!-- END conditional: Self-Mutation Guard Caveat -->
+
 ## Scope
 
 The PR scope is well-contained — additive only, no existing functionality affected.

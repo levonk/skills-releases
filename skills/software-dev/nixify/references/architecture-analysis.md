@@ -1011,8 +1011,9 @@ bundled `sql.js` + no-tray behavior at runtime.)
 ## Prebuilt Apps with In-Place Self-Mutation
 
 **CRITICAL**: When the flake wraps a binary the project built elsewhere
-(`flake_type=prebuilt_tarball`, or `flake_type=nixpkgs_override_attrs` which
-wraps upstream binaries via nixpkgs' packaging) and the artifact is an
+(`flake_type=prebuilt_tarball`, `flake_type=npm_registry_tarball`, or
+`flake_type=nixpkgs_override_attrs` which wraps upstream binaries via
+nixpkgs' packaging) and the artifact is an
 *application* — not a bare library — audit the packaged code for paths that
 write beside the install location. The Nix store is read-only, so any
 self-updater, in-app rollback, or self-repair path fails at runtime —

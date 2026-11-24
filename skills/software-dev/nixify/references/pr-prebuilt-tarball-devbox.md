@@ -101,11 +101,17 @@ The nixpkgs packaging includes distribution patches, postInstall hooks, and runt
 - `flake.nix`: Nix flake wrapping the prebuilt release tarball as `packages.<system>.default` and `apps.<system>.default`.
 - `flake.lock`: pinned `nixpkgs-unstable` input.
 - `.github/workflows/nix-release.yml`: scheduled lag-check automation that auto-bumps `version` + per-platform `sha256` hashes and opens a PR when `flake.nix` falls behind the latest release.
+- `.github/workflows/nix.yml`: GitHub Actions CI for Nix validation.
 - `devbox.json`: Devbox configuration for reproducible development environments (if not present)
 - `.gitignore`: Added Nix build result symlinks
 - `README.md`: Added Nix installation subsection
 - `README.ko.md`: Mirrored Nix installation subsection (if applicable)
 - `CHANGELOG.md`: Added changelog entry (if applicable)
+<!-- BEGIN conditional: Garnix CI -->
+<!-- INCLUDE this line ONLY when include_garnix=true (Step 16c). -->
+<!-- If include_garnix=false, DELETE this comment block and the line below it. -->
+- `garnix.yaml`: Configuration for [Garnix](https://garnix.io) hosted CI (optional — activates when the maintainer installs the Garnix GitHub App; builds all flake outputs across platforms with FOD hash-rot detection)
+<!-- END conditional: Garnix CI -->
 
 ## Testing
 
@@ -128,7 +134,7 @@ Builds and runs successfully on `<platform>`.
 <!-- BEGIN conditional: Hybrid Fallback (Partial Platform Coverage) -->
 <!-- INCLUDE this section ONLY when hybrid_fallback=true (Step 12). -->
 <!-- If hybrid_fallback=false, DELETE everything from "BEGIN conditional" to "END conditional". -->
-<!-- Fill $PREBUILT_PLATFORMS and $FALLBACK_PLATFORMS from check-releases.sh (Step 4) platform_coverage. -->
+<!-- Fill $PREBUILT_PLATFORMS and $FALLBACK_PLATFORMS from check-releases.sh (Step 4b) platform_coverage. -->
 
 ## Platform coverage
 
@@ -142,6 +148,28 @@ This project ships prebuilt release binaries for `$PREBUILT_PLATFORMS` but not f
 The hash automation workflow only bumps hashes for the prebuilt platforms (`$PREBUILT_PLATFORMS`). The `#source` output on `$FALLBACK_PLATFORMS` tracks the git tag and builds from source — it is validated by Nix CI, not hash automation.
 
 <!-- END conditional: Hybrid Fallback (Partial Platform Coverage) -->
+
+<!-- BEGIN conditional: Platform Scope (Inherent Platform Specificity) -->
+<!-- INCLUDE this section ONLY when platform_scope is "darwin_only" or "linux_only" (Step 4a). -->
+<!-- If platform_scope=all, DELETE everything from "BEGIN conditional" to "END conditional". -->
+<!-- Fill $SCOPE_FAMILY ("macOS" or "Linux") and $EXCLUDED_FAMILY ("Linux" or "macOS") -->
+<!-- from detect-platform-scope.sh (Step 4a) output. -->
+
+## Platform scope
+
+This project is inherently `$SCOPE_FAMILY`-only — it depends on platform-specific APIs (`$SCOPE_RATIONALE`) that are not available on `$EXCLUDED_FAMILY`. The flake targets only `$SCOPE_FAMILY` Nix systems (`$TARGET_PLATFORMS`); users on `$EXCLUDED_FAMILY` will see "package not available for this system" when attempting `nix run github:$UPSTREAM_OWNER/$UPSTREAM_REPO`, which is correct — the software cannot run on `$EXCLUDED_FAMILY` by design, not due to a flake limitation. Cross-compilation is not attempted because the required platform APIs do not exist on the target.
+
+<!-- END conditional: Platform Scope (Inherent Platform Specificity) -->
+
+<!-- BEGIN conditional: Self-Mutation Guard Caveat -->
+<!-- INCLUDE this section ONLY when self_mutation_guard_added=true (Step 4c). -->
+<!-- If self_mutation_guard_added=false, DELETE everything from "BEGIN conditional" to "END conditional". -->
+
+## Self-mutation guard caveat
+
+This PR includes a source patch that gates the app's in-place self-mutation paths (in-app updater, rollback, self-repair) behind a store-path detection check — the packaged binary runs from the read-only Nix store, where those writes always fail. **The guard only takes effect in the first release built after merge** — the already-shipped binary this flake wraps keeps the old behavior until the next upstream release.
+
+<!-- END conditional: Self-Mutation Guard Caveat -->
 
 ## Scope
 

@@ -168,6 +168,12 @@ ALL of the following must be true:
   just at a newer version than nixpkgs ships. There is no separate `#nixpkgs`
   output to add (unlike the `nixpkgs-output.md` pattern which adds `#nixpkgs`
   alongside `#prebuilt`/`#source`).
+- **Runtime self-mutation audit (Step 4c)** — `overrideAttrs` wraps
+  upstream-built binaries verbatim, so any in-place self-mutation path in
+  the packaged code (in-app updater, rollback, self-repair) fails on the
+  read-only store. Run `scripts/detect-self-mutation.sh` and see
+  `references/architecture-analysis.md` — Prebuilt Apps with In-Place
+  Self-Mutation.
 
 ## Relationship to Other Templates
 
