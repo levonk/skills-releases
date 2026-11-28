@@ -28,4 +28,4 @@ Create and embed diagrams in technical documentation (ADR, design docs, README, 
 
 - **Full skill**: [`skills/execution/diagram-upsert/SKILL.md`](skills/execution/diagram-upsert/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-11-24T07:31:51Z
+- **Generated**: 2026-11-28T23:57:51Z

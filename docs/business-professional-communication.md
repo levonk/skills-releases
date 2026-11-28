@@ -25,4 +25,4 @@ Craft clear, professional internal business communications across email, chat, m
 
 - **Full skill**: [`skills/business/professional-communication/SKILL.md`](skills/business/professional-communication/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-11-24T07:31:51Z
+- **Generated**: 2026-11-28T23:57:51Z

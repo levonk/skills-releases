@@ -34,4 +34,4 @@ Comprehensive code quality validation supporting multiple languages with linting
 
 - **Full skill**: [`skills/ai/code-quality-validation/SKILL.md`](skills/ai/code-quality-validation/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-11-24T07:31:51Z
+- **Generated**: 2026-11-28T23:57:51Z
