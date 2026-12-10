@@ -5,11 +5,20 @@ description: Chronological log of changes to the cloud-provider-essentials knowl
 tags: [cloud, aws, azure, gcp, oci, log, changelog]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-18"
-  last-used: "2026-07-18"
+  knowledge-basis: "2026-12-04"
+  last-used: "2026-12-04"
 ---
 
 # Update Log
+
+## 2026-12-04
+
+- **Ingest**: Added [Cross-AZ Transfer Economics](cross-az-transfer-economics.md)
+  from Colin Percival's December 2 S3 Wormhole announcement. Captured complete-path
+  cost modeling, gateway-endpoint routing, batching versus latency, middlebox security,
+  and failure-isolation requirements. Marked preview status and benchmark prices as
+  dated, unofficial source claims rather than AWS service guarantees.
+- Linked the practice from the index, overview, and AWS cost guidance.
 
 ## 2026-07-26
 * **Migration**: Migrated bundle from OKF v0.1 to OKF v0.2 — bumped `okf_version` in index.md. No `# Citations` sections or `timestamp` fields to migrate.

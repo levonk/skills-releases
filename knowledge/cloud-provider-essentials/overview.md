@@ -5,8 +5,8 @@ description: Synthesis of cloud provider best practices across AWS, Azure, GCP, 
 tags: [cloud, aws, azure, gcp, oci, infrastructure, best-practices, pulumi, terraform, iac, overview, synthesis]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-18"
-  last-used: "2026-07-18"
+  knowledge-basis: "2026-12-04"
+  last-used: "2026-12-04"
 ---
 
 ---
@@ -195,6 +195,19 @@ set of architectural patterns:
 
 6. **Always Free tiers**: AWS, Azure, GCP, and OCI all offer free tiers for
    prototyping — small VMs, limited storage, and minimal database capacity.
+
+### Transfer Economics Without Losing Resilience
+
+Measure cross-zone traffic before reducing redundancy to avoid an uncertain bill.
+Compare complete paths, including endpoint compute, request counts, network processing,
+retries, storage, and operating effort. A cheaper transfer leg does not imply a cheaper system.
+
+[Cross-AZ Transfer Economics](cross-az-transfer-economics.md) uses S3 Wormhole as an
+unofficial, dated case study in pricing asymmetry. Batching packets through same-Region
+S3 can reduce billed transfer costs, but adds latency, jitter, stored payloads,
+and relay dependencies. Gateway-endpoint routing and sufficient batch occupancy are
+critical to its economics. Validate failure recovery and tail latency before adoption;
+do not generalize the AWS example to other providers without checking their pricing.
 
 ### AWS-Specific IaC Patterns
 

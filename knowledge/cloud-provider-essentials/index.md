@@ -6,8 +6,8 @@ description: Cloud provider best practices for AWS, Azure, GCP, and OCI — cove
 tags: [cloud, aws, azure, gcp, oci, infrastructure, best-practices, pulumi, terraform, iac]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-18"
-  last-used: "2026-07-18"
+  knowledge-basis: "2026-12-04"
+  last-used: "2026-12-04"
 ---
 
 # Cloud Provider Essentials
@@ -22,6 +22,7 @@ Infrastructure as Code (IaC) implementations using Pulumi and Terraform.
 | Concept | Provider | Description |
 |---------|----------|-------------|
 | [AWS Essentials](aws-essentials.md) | AWS | Well-Architected Framework pillars, VPC endpoints, cost optimization, security, tagging |
+| [Cross-AZ Transfer Economics](cross-az-transfer-economics.md) | AWS | Complete-path cost modeling, S3 Wormhole case study, batching, latency, security, and failure isolation |
 | [Azure Essentials](azure-essentials.md) | Azure | Storage, database, networking, compute, and security best practices |
 | [GCP Essentials](gcp-essentials.md) | GCP | Cloud Storage, Cloud SQL, Firestore, VPC, Compute Engine best practices |
 | [OCI Essentials](oci-essentials.md) | OCI | Object Storage, Autonomous Database, VCN, compute, and security best practices |

@@ -45,6 +45,7 @@ The most important AWS best practices are built around the **AWS Well-Architecte
 - Use Reserved Instances or Savings Plans for predictable workloads
 - Right-size resources and shut down unused instances
 - Use VPC Endpoints to avoid NAT Gateway charges (see below)
+- Measure cross-AZ traffic and compare complete path costs before changing availability boundaries; see [Cross-AZ Transfer Economics](cross-az-transfer-economics.md) for batching, latency, and relay trade-offs
 
 ### 6. Sustainability
 - Optimize workloads to reduce unnecessary compute cycles
