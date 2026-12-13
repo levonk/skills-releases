@@ -28,4 +28,4 @@ Generate, reconcile, and audit ignore files (.gitignore, .codeiumignore, .cursor
 
 - **Full skill**: [`skills/general/ignorefile-manager/SKILL.md`](skills/general/ignorefile-manager/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-10T18:05:39Z
+- **Generated**: 2026-12-13T21:43:36Z

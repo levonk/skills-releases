@@ -1,7 +1,7 @@
 ---
 name: ui-ux-test-upsert
-description: "Create or update UI/UX tests for web and mobile applications using a two-tier testing model: deterministic requirements coverage (agent-browser for web, agent-device for mobile — no API keys needed) and AI-driven usability testing (Stagehand for web, finalrun-agent for mobile — BYOK). Generates coverage test specs from requirements documents, usability test specs from natural-language user tasks, wires them into CI with graceful missing-key handling, and ensures the quality gate degrades gracefully when LLM keys are absent. Use when setting up UI/UX testing for a project, creating UI requirements coverage tests, creating UX usability tests, adding agent-browser or agent-device to CI, integrating Stagehand or finalrun-agent, or enforcing UI/UX quality standards. Triggers on 'set up UI testing', 'create UX tests', 'UI requirements coverage', 'UX usability testing', 'agent-browser tests', 'agent-device tests', 'Stagehand tests', 'finalrun tests', 'UI/UX quality gate', or 'ui-ux test upsert'. Make sure to use this skill whenever the user mentions UI/UX testing setup, requirements coverage testing, usability test creation, or wants to enforce that all UI requirements are represented and users can accomplish tasks without documentation, even if they don't explicitly ask for 'ui-ux-test-upsert'. Do NOT trigger on writing unit tests (use unit-test-writing), running existing test suites (use code-quality-validation), planning refactors (use refactor-planning), setting up CI/CD pipelines (use cicd-upsert), or general testing questions — this skill creates and wires UI/UX tests, it does not run them or manage the pipeline."
-version: 1.0.0
+description: "Create or update UI/UX tests for web and mobile applications using a two-tier testing model: deterministic requirements coverage (agent-browser for web, agent-device for mobile — no API keys needed) and AI-driven usability testing (Stagehand for web, finalrun-agent for mobile — BYOK). Generates coverage test specs from requirements documents, usability test specs from natural-language user tasks, wires them into CI with graceful missing-key handling, ensures the quality gate degrades gracefully when LLM keys are absent, and classifies high-risk UI state machines for complementary Bombadil-style property-based exploration. Use when setting up UI/UX testing for a project, creating UI requirements coverage tests, creating UX usability tests, adding agent-browser or agent-device to CI, integrating Stagehand or finalrun-agent, enforcing UI/UX quality standards, or deciding whether UI property-based testing is needed. Triggers on 'set up UI testing', 'create UX tests', 'UI requirements coverage', 'UX usability testing', 'agent-browser tests', 'agent-device tests', 'Stagehand tests', 'finalrun tests', 'UI/UX quality gate', 'UI property testing', or 'ui-ux test upsert'. Make sure to use this skill whenever the user mentions UI/UX testing setup, requirements coverage testing, usability test creation, or wants to enforce that all UI requirements are represented and users can accomplish tasks without documentation, even if they don't explicitly ask for 'ui-ux-test-upsert'. Do NOT trigger on writing unit tests (use unit-test-writing), running existing test suites (use code-quality-validation), planning refactors (use refactor-planning), setting up CI/CD pipelines (use cicd-upsert), implementing a full Bombadil harness, or general testing questions — this skill creates and wires UI/UX tests and classifies the need for property-based exploration, it does not run the tests or manage the pipeline."
+version: 1.1.0
 owner: "https://github.com/levonk"
 status: "ready"
 user-invocable: true
@@ -11,8 +11,8 @@ audience: ["developer", "qa-engineer", "agent-author"]
 freedom: medium
 date:
   created: "2026-08-08"
-  knowledge-basis: "2026-08-08"
-  last-used: "2026-08-08"
+  knowledge-basis: "2026-12-13"
+  last-used: "2026-12-13"
 tags:
   - "ai/skill"
   - "ui-testing"
@@ -70,6 +70,10 @@ dependencies:
     name: finalrun-agent
     url: https://github.com/final-run/finalrun-agent
     reason: "Mobile usability testing tool — AI-driven natural-language mobile app testing CLI"
+  - type: url
+    name: Bombadil
+    url: https://github.com/antithesishq/bombadil
+    reason: "Complementary property-based UI exploration tool for high-risk web and terminal UI state machines"
   - type: knowledge
     name: cicd-testing-practices
     reason: "Knowledge bundle with the UI requirements coverage and UX usability testing practices"

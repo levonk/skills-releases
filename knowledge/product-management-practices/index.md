@@ -37,6 +37,8 @@ Management catalog (ProductHired/open-product-management):
 * [User Experience](user-experience.md) — Lean UX Canvas and user experience debt
 * [Giving and Receiving Feedback](feedback.md) — Positive feedback, thirty percent feedback, and design critiques
 * [Shipping and Measuring Products](shipping-and-measuring.md) — Shipping as a feature, the only metric that matters, soft launches, and Google's HEART framework
+* [Engineering Delivery Metrics](engineering-delivery-metrics.md) — Balanced delivery measurement across output, flow, releases, defects, deterministic assurance, reliability, productivity, app performance, and product outcomes
+* [Feature Map Shared Vocabulary](feature-map-shared-vocabulary.md) — Map every feature as feature → how users reach it → what proves it works, creating shared vocabulary across planning, implementation, testing, release, and discovery
 * [Team Organization](team-organization.md) — PM organizational structures, matrix models, maker's vs manager's schedule, and time management
 * [Product Leadership](product-leadership.md) — Influence without authority, stakeholder management, and what distinguishes the top 1% of PMs
 * [Minimum Viable Product Manager](minimum-viable-product-manager.md) — The MVPM concept — the minimum skills a PM needs to be useful

@@ -15,6 +15,7 @@ specific architectural concern with the practice that addresses it.
 
 * [Overview](overview.md) - Synthesis of the architecture practice set and how the pieces fit together
 * [Root-Cause First](root-cause-first.md) - Diagnose before fixing; workarounds are last resort; when changing a standard, update every document that restates the old one
+* [Shift-Left Cost of Change](shift-left-cost-of-change.md) - Treat improvement cost as a lifecycle function; move detection to the cheapest layer that can falsify the decision, and feed downstream discoveries back upstream
 * [Measure Before Optimizing](measure-before-optimizing.md) - Do not tune for speed until a measurement proves where the bottleneck is, and even then only when one part overwhelms the rest (Hoare/Pike rules 1-2)
 * [Data Structures First](data-structures-first.md) - Choose the right data structures and the algorithms become self-evident; data dominates; write stupid code that uses smart objects (Brooks/Pike rule 5)
 * [Perceived-Latency-Driven Design](perceived-latency-driven-design.md) - Set latency targets from human perception thresholds (typing cadence, Nielsen's 0.1 s), not round-number SLOs; hide round-trips behind motor latency with client-side prefetch; stop optimizing the backend once the network dominates
@@ -31,6 +32,7 @@ specific architectural concern with the practice that addresses it.
 * [Terminal State Management](terminal-state.md) - Minimal control sequences; prepare state for tools; centralize theme-aware helpers
 * [Tool Detection Architecture](tool-detection.md) - PATH-first detection with version verification, caching, and clear errors
 * [Adding New Tools](adding-tools.md) - Consistent procedure for wiring new tools into the CLI surface and service layer
+* [Agent-Operable CLI Surface](agent-operable-cli.md) - Expose application operations, state inspection, and verification hooks through a supported machine interface so agents do not need UI automation for non-UX work
 * [Indexed AST Tool Selection](indexed-ast-tools.md) - Pick the right indexed AST tool (CodeGraph, Graphify, GitNexus) for the AST Search and AST Insights rows of the 6×2 matrix — by freshness, dispatch tracing, multi-repo support, content breadth, and license; they win orthogonal rounds and can run together
 * [Authentication and Environment Management](auth-env.md) - Detect CI/SSH/Docker/Codespaces; prevent browser auth in headless; centralize helpers
 * [Scalability Fundamentals](scalability-fundamentals.md) - Performance vs scalability, latency vs throughput, back-of-the-envelope calculations with corrected post-2024 latency figures

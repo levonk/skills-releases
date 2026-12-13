@@ -8,7 +8,7 @@ disable-model-invocation: true
 date:
   created: "2026-05-25"
   knowledge-basis: "2026-07-31"
-  last-used: "2026-10-27"
+  last-used: "2026-12-13"
 tags:
   - "ai/skill"
   - "skill-creation"

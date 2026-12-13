@@ -1,5 +1,20 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Ingest**: Authored 1 agent-loop quality concept page from a user-provided
+  software delivery synthesis, with pstack as supporting evidence for the
+  anti-slop quality stance.
+  - [agent-verification-loop-quality.md](agent-verification-loop-quality.md)
+    — do not automate `agent writes slop → human verifies` loops. Evolve to
+    `agent writes good code → agent verifies it`; only then add external
+    triggers (customer issues, upgrades, performance regressions, usage
+    behavior, standards updates) to make the loop a factory.
+* **Update**: Updated [overview.md](overview.md.tmpl) orchestration
+  landscape, concern table, execution-principles narrative, description, and
+  dates.
+* **Update**: Updated [index.md](index.md) with 1 new concept entry.
+
 ## 2026-08-30
 
 * **Ingest**: Added 5 new concept pages sourced from

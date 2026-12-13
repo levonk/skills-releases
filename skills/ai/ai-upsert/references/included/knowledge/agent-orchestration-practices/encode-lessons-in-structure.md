@@ -130,3 +130,6 @@ structure — the dispatch is blocked by the hook.
 - [Multi-Model Adversarial Review](multi-model-adversarial-review.md)
   — review findings that are enforceable should be encoded in
   structure (lint rules, scripts), not added to documentation.
+- [Agent Verification Loop Quality](agent-verification-loop-quality.md)
+  — the automation-readiness gate: encode verification into the agent loop
+  before scaling it with triggers.

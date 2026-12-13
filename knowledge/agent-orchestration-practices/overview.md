@@ -1,12 +1,12 @@
 ---
 type: Synthesis
 title: Agent Orchestration Practices Overview
-description: Synthesis of agent orchestration practices — DAG workflow engines, output schema validation, session persistence, capability gating, router fallback chains, provider capability tiers, MCP/hooks/skills integration, multi-model adversarial review, design exploration with parallel candidates, event-driven zero-token supervision, ship/scout task shapes, and restart-proof state for agentic runtimes.
-tags: [agent-orchestration, overview, synthesis, workflow-engine, dag, session-persistence, capability-gating, router, provider-tiers, mcp, hooks, multi-model-review, design-exploration, event-driven-supervision, ship-scout, restart-proof]
+description: Synthesis of agent orchestration practices — DAG workflow engines, output schema validation, session persistence, capability gating, router fallback chains, provider capability tiers, MCP/hooks/skills integration, multi-model adversarial review, design exploration with parallel candidates, event-driven zero-token supervision, ship/scout task shapes, restart-proof state, and quality-first agent verification loops for agentic runtimes.
+tags: [agent-orchestration, overview, synthesis, workflow-engine, dag, session-persistence, capability-gating, router, provider-tiers, mcp, hooks, multi-model-review, design-exploration, event-driven-supervision, ship-scout, restart-proof, agent-verification-loop]
 date:
   created: "2026-08-10"
-  knowledge-basis: "2026-08-30"
-  last-used: "2026-08-30"
+  knowledge-basis: "2026-12-13"
+  last-used: "2026-12-13"
 sources:
   - id: archon-workflow-engine
     resource: "https://github.com/coleam00/archon"
@@ -190,7 +190,7 @@ dag-workflow-engine → output-schema-validation → session-persistence
                                 ↓
   multi-model-adversarial-review ← design-exploration-parallel-candidates
                                 ↓
-       event-driven-supervision → ship-scout-task-shapes → restart-proof-state
+       event-driven-supervision → ship-scout-task-shapes → restart-proof-state → agent-verification-loop-quality
 ```
 
 | Concern | Practice | Prevents |
@@ -207,6 +207,7 @@ dag-workflow-engine → output-schema-validation → session-persistence
 | Supervision | [Event-Driven Zero-Token Supervision](event-driven-supervision.md) | Token-burning timer-based polling, false-positive stale alerts from flat time windows, silent stalls from blind turn ends |
 | Task Shape | [Ship and Scout Task Shapes](ship-scout-task-shapes.md) | Forcing investigation work into PR shape, undeclared scratch worktrees pushed as PRs, lost investigation reports |
 | Crash Recovery | [Restart-Proof State](restart-proof-state.md) | Lost state on session kill, corrupted current-state files from mid-write crashes, handoff as sole fragile state artifact |
+| Loop Quality | [Agent Verification Loop Quality](agent-verification-loop-quality.md) | Automating agent-slop/human-verification loops, scaling review burden, triggered work without verifiable output or feedback capture |
 
 ## Scope
 
@@ -254,9 +255,9 @@ current-state derivation, so a killed session loses nothing.
 
 ## The Execution Principles and Skill Layout Axis
 
-Three additional concepts extend the bundle to the principles that
-govern how the engine's lessons compound and how its skills are
-organized for distribution.
+Four additional concepts extend the bundle to the principles that
+govern how the engine's lessons compound, how its skills are organized
+for distribution, and when agentic loops are safe to automate.
 
 [Encode Lessons in Structure](encode-lessons-in-structure.md)
 establishes that when a lesson recurs, it should be encoded in
@@ -269,6 +270,11 @@ main context stays available for orchestration decisions.
 skills (private profile, not publicly distributed) from public skills
 (standalone, discoverable, installable by anyone), using the
 profile-based layout rather than a redundant metadata.internal flag.
+[Agent Verification Loop Quality](agent-verification-loop-quality.md)
+sets the automation boundary: do not scale loops where agents produce slop
+and humans verify it. First make agents produce verifiable work and verify
+it themselves; then add external triggers such as customer issues, upgrades,
+performance regressions, usage behavior, and standards updates.
 
 ## Related Knowledge Bundles
 

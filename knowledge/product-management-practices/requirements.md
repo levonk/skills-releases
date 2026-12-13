@@ -71,6 +71,7 @@ problems — not a backlog of half-baked feature requests.[^cagan-feed-the-beast
 * [Customer Development](customer-development.md) — Discovering what to build
 * [Roadmaps, Planning, and Prioritization](roadmaps-planning-prioritization.md) — What to build next
 * [Building Great Products](building-great-products.md) — Principles for product excellence
+* [Feature Map Shared Vocabulary](feature-map-shared-vocabulary.md) — Turn requirements into a shared feature, reachability, and proof model
 
 [^spolsky-painless-functional-specs]: Joel Spolsky, "Painless functional specifications"
 [^cagan-requirements-are-not]: Marty Cagan, "Requirements are not"

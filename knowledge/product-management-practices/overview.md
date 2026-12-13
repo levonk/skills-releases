@@ -1,12 +1,12 @@
 ---
 type: Synthesis
 title: Product Management Practices Overview
-description: Synthesis of product management as a discipline — role definition, product building, customer development, roadmaps, cross-functional collaboration, shipping and measurement, team organization, leadership, and career entry. Organized from the Open Product Management catalog of practitioner sources.
-tags: [product-management, pm, product-strategy, roadmaps, customer-development, product-leadership, overview, synthesis]
+description: Synthesis of product management as a discipline — role definition, product building, customer development, feature maps, roadmaps, cross-functional collaboration, shipping and measurement, engineering delivery metrics, team organization, leadership, and career entry. Organized from the Open Product Management catalog of practitioner sources.
+tags: [product-management, pm, product-strategy, roadmaps, customer-development, product-leadership, engineering-metrics, feature-maps, overview, synthesis]
 date:
   created: "2026-08-21"
-  knowledge-basis: "2026-08-21"
-  last-used: "2026-08-21"
+  knowledge-basis: "2026-12-13"
+  last-used: "2026-12-13"
 sources:
   - id: open-product-management
     resource: https://github.com/ProductHired/open-product-management
@@ -149,7 +149,7 @@ sources into coherent practice areas.
 
 | Core | Focus | Concept Pages |
 |------|-------|---------------|
-| 1. Product Management | The discipline itself | 14 |
+| 1. Product Management | The discipline itself | 16 |
 | 2. Resources | Tools, books, media, courses | 3 |
 | 3. Real Life PM | Interviews, case studies, docs, communities | 4 |
 | 4. Get the Job | PM-specific career prep | 1 (cross-links to career-advancement-practices) |
@@ -160,7 +160,7 @@ The discipline concepts follow the lifecycle of a product manager's work:
 
 ```
 What is PM? → Is it for you? → Becoming a PM → Building products
-    → Customer development → Requirements → Roadmaps & prioritization
+    → Customer development → Requirements → Feature maps → Roadmaps & prioritization
     → Working with teams → UX → Feedback → Shipping & measuring
     → Team organization → Leadership → MVPM
 ```
@@ -211,6 +211,16 @@ Elman's "the only metric that matters" and Google's HEART framework for
 measuring UX provide the measurement layer. The soft launch is presented as a
 lost art worth reviving. See
 [Shipping and Measuring Products](shipping-and-measuring.md).
+
+Two engineering-management concepts extend that measurement layer.
+[Feature Map Shared Vocabulary](feature-map-shared-vocabulary.md) makes every
+feature legible as feature → how users reach it → what proves it works, so
+planning, implementation, testing, release, and customer discovery use the
+same vocabulary. [Engineering Delivery Metrics](engineering-delivery-metrics.md)
+balances output and flow metrics (lines of code, PRs, releases, stories,
+productivity) with quality and outcome counterweights (issues, reverts,
+downtime, deterministic checks, application performance, and customer value)
+so teams do not confuse activity with improvement.
 
 ### Leadership
 

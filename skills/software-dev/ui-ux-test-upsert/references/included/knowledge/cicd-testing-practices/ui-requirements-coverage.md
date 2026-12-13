@@ -125,3 +125,5 @@ available, coverage testing works.
   subset of requirements coverage
 - [Pre-Commit CI Parity](pre-commit-ci-parity.md) — coverage tests run in
   both local and CI contexts
+- [UI Property-Based Testing](ui-property-based-testing.md) — property-based
+  exploration beyond deterministic presence checks

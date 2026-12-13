@@ -1,12 +1,12 @@
 ---
 type: Synthesis
 title: CI/CD Testing Practices Overview
-description: Synthesis of CI/CD and testing practices — hybrid Playwright/Stagehand testing, shared Dockerized quality scripts, Vitest unified runner, pre-commit/CI parity, accessibility testing, UI requirements coverage, and UX usability testing.
-tags: [ci-cd, testing, playwright, stagehand, vitest, quality, overview, synthesis, agent-browser, agent-device, finalrun-agent, ui-coverage, ux-usability]
+description: Synthesis of CI/CD and testing practices — hybrid Playwright/Stagehand testing, shared Dockerized quality scripts, Vitest unified runner, pre-commit/CI parity, accessibility testing, UI requirements coverage, UX usability testing, formal verification, UI property-based testing, and environment-layered testing from pre-production through post-release.
+tags: [ci-cd, testing, playwright, stagehand, vitest, quality, overview, synthesis, agent-browser, agent-device, finalrun-agent, ui-coverage, ux-usability, formal-verification, property-based-testing, production-testing]
 date:
   created: "2026-07-17"
-  knowledge-basis: "2026-07-17"
-  last-used: "2026-07-17"
+  knowledge-basis: "2026-12-13"
+  last-used: "2026-12-13"
 sources:
   - id: adr-20260104001-hybrid-webui-testing-playwright-stagehand
     resource: "internal-docs/adr/adr-20260104001-hybrid-webui-testing-playwright-stagehand.md"
@@ -17,6 +17,18 @@ sources:
   - id: adr-20251106002-vitest-for-testing
     resource: "internal-docs/adr/adr-20251106002-vitest-for-testing.md"
     title: "levonk-base-boilerplate"
+  - id: gh-antithesis-bombadil
+    resource: "https://github.com/antithesishq/bombadil"
+    title: "Bombadil — property-based testing for web and terminal UIs"
+  - id: cursor-pstack-statechart
+    resource: "https://github.com/cursor/plugins/tree/main/pstack/skills/statechart"
+    title: "pstack statechart — TLA+ and Lean 4 verification charting"
+  - id: tla-plus-home
+    resource: "https://lamport.azurewebsites.net/tla/tla.html"
+    title: "TLA+ Home Page — Leslie Lamport"
+  - id: lean-lang
+    resource: "https://lean-lang.org/"
+    title: "Lean programming language and proof assistant"
 ---
 
 ---
@@ -144,14 +156,16 @@ If any answer is "no," revise before publishing.
 # CI/CD Testing Practices Overview
 
 This bundle documents practices for CI/CD pipelines and testing strategies.
-Each concept was extracted from real boilerplate ADRs — the decisions that
-ensure consistent quality enforcement, resilient browser testing, and unified
-test runners across all projects.
+The initial concepts were extracted from real boilerplate ADRs; later ingests
+add tool-grounded UI, formal-verification, property-based, and
+production-testing practices. Together they document how to enforce
+consistent quality, choose the cheapest falsifying environment, and preserve
+learning across pre-production, release, and production.
 
 ## The Testing Stack
 
 ```
-vitest-runner → playwright-stagehand → quality-scripts → pre-commit-parity → a11y-testing → ui-coverage → ux-usability → fast-feedback
+vitest-runner → playwright-stagehand → quality-scripts → pre-commit-parity → a11y-testing → ui-coverage → ux-usability → formal-verification → ui-property-testing → environment-layered-testing → fast-feedback
 ```
 
 | Phase | Practice | Prevents |
@@ -168,6 +182,9 @@ vitest-runner → playwright-stagehand → quality-scripts → pre-commit-parity
 | Snapshots | [Snapshot Testing (Rust)](snapshot-testing-rust.md) | Brittle assertions for complex output, no snapshot review workflow |
 | Coverage | [Coverage Tooling (Rust)](coverage-tooling-rust.md) | No coverage thresholds, missing HTML reports, no CI integration |
 | Property | [Property-Based Testing (Rust)](property-based-testing-rust.md) | Only example-based tests, missing invariant testing, no shrinking |
+| Formal | [Formal Verification for State Machines and Logic](formal-verification-state-machines.md) | Rare state orderings, deadlock, invalid transitions, and logical steps that example-based tests never enumerate |
+| UI Properties | [UI Property-Based Testing](ui-property-based-testing.md) | Scripted paths miss unexpected but valid interaction sequences; random exploration lacks explicit correctness properties |
+| Environments | [Testing Across Environments](testing-across-environments.md) | Monolithic test phase, production fatalism, uncontrolled blast radius, no release/post-release learning loop |
 
 ## Canonical Tech-Stack Choices
 

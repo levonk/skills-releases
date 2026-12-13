@@ -118,3 +118,5 @@ git diff --exit-code proptest-regressions/
 
 - [Rust CI Tooling](rust-ci-tooling.md) — Run proptest under cargo-nextest
 - [Testing Strategy](../rust-development-practices/testing-strategy.md) — Where property tests fit in the overall Rust test pyramid
+- [UI Property-Based Testing](ui-property-based-testing.md) — Applying property-based exploration to web and terminal interfaces
+- [Formal Verification for State Machines and Logic](formal-verification-state-machines.md) — When generated input exploration is insufficient and a modeled or proven property is needed

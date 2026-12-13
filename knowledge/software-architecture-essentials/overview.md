@@ -1,12 +1,12 @@
 ---
 type: Synthesis
 title: Software Architecture Essentials Overview
-description: Synthesis of software architecture practices — philosophy, project structure, data access, configuration, distribution, system-level scalability, consistency, load balancing, caching, queues, protocols, security, cost, microservices, decentralized P2P, business models, theming, terminal state, tool detection, and auth/environment.
-tags: [architecture, overview, synthesis, modular, separation-of-concerns]
+description: Synthesis of software architecture practices — shift-left cost of change, philosophy, project structure, data access, configuration, distribution, agent-operable interfaces, system-level scalability, consistency, load balancing, caching, queues, protocols, security, cost, microservices, decentralized P2P, business models, theming, terminal state, tool detection, and auth/environment.
+tags: [architecture, overview, synthesis, modular, separation-of-concerns, shift-left, agent-operability]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-08-30"
-  last-used: "2026-08-30"
+  knowledge-basis: "2026-12-13"
+  last-used: "2026-12-13"
 ---
 
 ---
@@ -149,7 +149,7 @@ addresses it, with decision checklists for choosing among alternatives.
 ```
 philosophy → project-structure → data-access → configuration → distribution
                                 ↓
-       root-cause-first → measure-before-optimizing → data-structures-first → perceived-latency-driven-design → tech-decision-risk → ai-human-timelines → technology-selection-pattern
+       root-cause-first → shift-left-cost-of-change → measure-before-optimizing → data-structures-first → perceived-latency-driven-design → tech-decision-risk → ai-human-timelines → technology-selection-pattern
                                 ↓
                   theme → terminal-state → tool-detection → adding-tools → indexed-ast-tools → auth-env
                                 ↓
@@ -163,6 +163,7 @@ philosophy → project-structure → data-access → configuration → distribut
 | Concern | Practice | Prevents |
 |---------|----------|----------|
 | Discipline | [Root-Cause First](root-cause-first.md) | Workaround stacks, contradictory documents, silent guards, band-aids that outlive the bug |
+| Lifecycle Cost | [Shift-Left Cost of Change](shift-left-cost-of-change.md) | Late discovery of defects that could have been falsified in planning, architecture, code, static analysis, or verification; downstream lessons not fed upstream |
 | Profiling | [Measure Before Optimizing](measure-before-optimizing.md) | Hunch-driven speed hacks, optimizing the wrong level, caching without measuring, speculative fast paths for hypothetical large n |
 | Data Model | [Data Structures First](data-structures-first.md) | Clever algorithms over mis-shaped structures, smart code over dumb data, parallel indexes, representable illegal states |
 | Latency Target | [Perceived-Latency-Driven Design](perceived-latency-driven-design.md) | Round-number SLOs detached from human perception, request-response without prefetch, optimizing the backend past the perception threshold, reporting p50 instead of p99 |
@@ -179,6 +180,7 @@ philosophy → project-structure → data-access → configuration → distribut
 | Terminal | [Terminal State Management](terminal-state.md) | Buffer clearing, input races, corrupted terminal state |
 | Detection | [Tool Detection Architecture](tool-detection.md) | Brittle PATH assumptions, missing tools, slow re-detection |
 | Extensibility | [Adding New Tools](adding-tools.md) | Inconsistent CLI surfaces, scattered wiring, missing tests/docs |
+| Agent Interface | [Agent-Operable CLI Surface](agent-operable-cli.md) | UI-only operations, brittle screen scraping, unsafe backdoors, missing structured state inspection and verification hooks |
 | Intelligence | [Indexed AST Tool Selection](indexed-ast-tools.md) | Defaulting to one indexed AST tool for every workload; losing the ~58% tool-call reduction by picking the wrong sweet spot; adopting a PolyForm-NC tool for business use without a license |
 | Auth/Env | [Authentication and Environment Management](auth-env.md) | Browser auth in headless, duplicated env detection, silent auth failures |
 | Scalability | [Scalability Fundamentals](scalability-fundamentals.md) | Confusing performance with scalability, using outdated latency numbers, wrong capacity math |

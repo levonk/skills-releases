@@ -120,6 +120,8 @@ measuring UX quality across these five dimensions.[^lee-google-heart-framework]
 * [Building Great Products](building-great-products.md) — Principles for product excellence
 * [Roadmaps, Planning, and Prioritization](roadmaps-planning-prioritization.md) — What to build next
 * [Customer Development](customer-development.md) — Discovering what to build
+* [Engineering Delivery Metrics](engineering-delivery-metrics.md) — Balanced engineering delivery measurement beyond product metrics
+* [Feature Map Shared Vocabulary](feature-map-shared-vocabulary.md) — Define the user path and proof of success before shipping
 
 [^sinofsky-shipping-is-a-feature]: Steven Sinofsky, "Shipping is a feature"
 [^nash-great-product-leaders-win]: Adam Nash, "Great product leaders win games"

@@ -1,5 +1,24 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Ingest**: Authored 3 verification/testing concept pages grounded against
+  Bombadil, TLA+, Lean, and the Cursor pstack statechart/formal-verification
+  skills on 2026-12-13.
+  - [formal-verification-state-machines.md](formal-verification-state-machines.md)
+    — TLA+ model checking for state-machine/concurrency properties, Lean
+    proofs for logical steps, counterexample replay against real code, and
+    synchronization requirements.
+  - [ui-property-based-testing.md](ui-property-based-testing.md) — Bombadil
+    as autonomous property-based testing for web and terminal UIs,
+    complementing requirements coverage and usability testing.
+  - [testing-across-environments.md](testing-across-environments.md) —
+    layered taxonomy spanning pre-production tests, deployment tests, release
+    tests, and post-release production learning.
+* **Update**: Updated [overview.md](overview.md.tmpl) testing stack diagram,
+  concern table, source metadata, description, and dates.
+* **Update**: Updated [index.md](index.md) with 3 new concept entries.
+
 ## 2026-08-30
 
 * **Ingest**: Authored 1 new concept page covering test-suite speed and

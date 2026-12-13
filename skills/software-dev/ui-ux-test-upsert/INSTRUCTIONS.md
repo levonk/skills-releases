@@ -1765,6 +1765,17 @@ testing model:
    accomplish tasks without documentation by giving AI agents natural-language
    goals. Stagehand for web, finalrun-agent for mobile.
 
+A complementary exploratory layer may apply after the two required tiers:
+**property-based UI testing** for high-risk state machines. Use
+[Bombadil](https://github.com/antithesishq/bombadil) or an equivalent tool
+when valid but unexpected interaction sequences can violate correctness
+properties (checkout, auth, permissions, retries, cancellation, destructive
+actions, terminal UI state). This layer does not replace requirements coverage
+or usability testing. If the project does not already use Bombadil, classify
+the need and report it as a follow-up instead of improvising an unowned random
+fuzzer. See
+[UI Property-Based Testing](references/included/knowledge/cicd-testing-practices/ui-property-based-testing.md).
+
 The core contract: **every UI requirement must be verifiable, and every user
 task must be accomplishable without documentation.** Coverage testing enforces
 the first; usability testing enforces the second. The quality gate degrades
@@ -1792,8 +1803,12 @@ when LLM keys are available and skip with a warning when they are not.
    [CI Integration](references/ci-integration.md)).
 7. **Verify** — run the coverage tests against the running application.
    Run usability tests if keys are available.
-8. **Report** — summarize: requirements covered, usability tasks passed,
-   gaps found, tests deferred.
+8. **Classify exploratory risk** — decide whether any high-risk UI state
+   machine needs property-based exploration. If yes and the project already
+   uses Bombadil or equivalent, wire the property tests; otherwise report the
+   need as a follow-up with the target properties.
+9. **Report** — summarize: requirements covered, usability tasks passed,
+   gaps found, tests deferred, and property-testing follow-ups.
 
 ## The Two-Tier Model
 
@@ -1905,6 +1920,12 @@ implements this graceful degradation.
 | CI integration | Replay scripts | `.ad` scripts | Vitest runner | CLI artifacts |
 | Framework | Native Rust | XCTest/ADB | Playwright | Native drivers |
 
+**Complementary exploratory tool**: [Bombadil](https://github.com/antithesishq/bombadil)
+— MIT, property-based testing for web and terminal UIs. It autonomously
+explores interaction sequences and validates correctness properties locally,
+in CI, or inside Antithesis. Use it for high-risk UI state machines after
+basic coverage exists.
+
 **Alternative for mobile UX exploration**: [AutoMobile](https://github.com/kaeawc/auto-mobile)
 — Apache-2.0, MCP-first, free, BYOK. Use when the MCP integration pattern
 fits your agent stack better than a CLI.
@@ -1939,6 +1960,9 @@ See [Input Modes](references/input-modes.md) for the per-mode workflow.
 - **Does not replace manual usability testing** — AI-driven usability testing
   is a first-pass filter. Human usability studies remain valuable for
   nuanced UX feedback.
+- **Does not implement a full property-testing harness by default** — it
+  classifies high-risk UI state machines and wires Bombadil-style exploration
+  only when the project already uses or explicitly asks for that tooling.
 
 ## See Also
 
@@ -1955,6 +1979,9 @@ See [Input Modes](references/input-modes.md) for the per-mode workflow.
   graceful missing-key handling
 - [Input Modes](references/input-modes.md) — from-requirements,
   from-existing-suite, and from-scratch workflows
+- [UI Property-Based Testing](references/included/knowledge/cicd-testing-practices/ui-property-based-testing.md)
+  — when and how to add autonomous property-based exploration for high-risk
+  web and terminal UI state machines
 
 ## Task List
 
@@ -1968,7 +1995,8 @@ starting, `[x]` when verified done, `[!]` if blocked.
 - [ ] Step 5 — Generate usability test specs (Stagehand for web, finalrun-agent for mobile) for each task
 - [ ] Step 6 — Wire CI (coverage tests to PR pipeline, usability tests to nightly/release with graceful missing-key handling)
 - [ ] Step 7 — Verify coverage tests pass against the running app; run usability tests if keys are available
-- [ ] Step 8 — Report requirements covered, usability tasks passed, gaps found, tests deferred
+- [ ] Step 8 — Classify whether high-risk UI state machines need property-based exploration; wire or report the follow-up
+- [ ] Step 9 — Report requirements covered, usability tasks passed, gaps found, tests deferred, property-testing follow-ups
 
 **Mark legend:**
 - `[ ]` — task pending (not yet started)
@@ -2011,7 +2039,8 @@ require the agent to check something the scripts cannot verify.
 
 - [ ] **[manual]** Coverage tests were run against the running application and all pass — no coverage gaps remain (Step 7)
 - [ ] **[manual]** Usability tests were run if LLM keys were available; if not, the skip was logged (Step 7)
-- [ ] **[manual]** The report summarizes: requirements covered, usability tasks passed, gaps found, tests deferred (Step 8)
+- [ ] **[manual]** High-risk UI state machines were classified for property-based exploration; existing Bombadil/equivalent tooling was wired or the follow-up was reported with target properties (Step 8)
+- [ ] **[manual]** The report summarizes: requirements covered, usability tasks passed, gaps found, tests deferred, property-testing follow-ups (Step 9)
 
 ### Not Done (common false-completion signals)
 
@@ -2037,6 +2066,7 @@ If any of these are true, the run is NOT complete:
 - Stagehand: https://github.com/browserbase/stagehand
 - finalrun-agent: https://github.com/final-run/finalrun-agent
 - AutoMobile (alternative): https://github.com/kaeawc/auto-mobile
+- Bombadil (property-based UI exploration): https://github.com/antithesishq/bombadil
 
 ### Project Information
 - Project: levonk/skills-src

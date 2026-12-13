@@ -174,3 +174,5 @@ runs, usability testing runs when keys are available.
   prevents usability barriers for users with disabilities
 - [Shared Quality Scripts](shared-quality-scripts.md) — quality scripts
   orchestrate both coverage and usability tests
+- [UI Property-Based Testing](ui-property-based-testing.md) — autonomous
+  exploration of correctness properties across interaction sequences

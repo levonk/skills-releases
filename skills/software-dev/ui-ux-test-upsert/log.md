@@ -1,5 +1,20 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Update**: Integrated the new
+  [UI Property-Based Testing](../../../knowledge/cicd-testing-practices/ui-property-based-testing.md)
+  knowledge concept as a complementary exploratory layer. The skill still
+  requires deterministic requirements coverage and AI-driven usability
+  testing as the two core tiers, but now classifies high-risk UI state
+  machines for Bombadil-style property-based exploration, wires that layer
+  only when the project already uses or explicitly requests the tooling, and
+  otherwise reports target properties as a follow-up.
+* **Update**: Bumped `SKILL.md.tmpl` to version 1.1.0, refreshed the
+  knowledge-basis/last-used dates, added Bombadil to dependencies and
+  external resources, expanded the trigger description, and added steps 8-9
+  to the workflow and Definition of Done.
+
 ## 2026-08-08
 
 * **Initialization**: Created the `ui-ux-test-upsert` skill to fill the gap

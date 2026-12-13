@@ -1,5 +1,20 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Ingest**: Authored 2 software-delivery architecture concept pages from a
+  user-provided engineering-management synthesis.
+  - [shift-left-cost-of-change.md](shift-left-cost-of-change.md) — improvement
+    cost rises as discoveries move from planning and architecture through
+    code, static analysis, verification, prose, review, production, and
+    customer discovery; choose the cheapest layer that can falsify each risk.
+  - [agent-operable-cli.md](agent-operable-cli.md) — applications need a
+    supported machine interface for operations and verification so agents do
+    not automate non-UX work through the human UI.
+* **Update**: Updated [overview.md](overview.md.tmpl) lifecycle landscape,
+  concern table, description, and dates.
+* **Update**: Updated [index.md](index.md) with 2 new concept entries.
+
 ## 2026-10-13
 
 * **Creation**: [pre-prime-and-probe.md](pre-prime-and-probe.md) — new concept:

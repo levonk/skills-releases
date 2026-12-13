@@ -100,3 +100,5 @@ on every commit. A text instruction in a style guide is unverifiable
   instead of more text.
 - [Config-Driven Tool Design](config-driven-tool-design.md) — levers
   that are configurable rather than hardcoded.
+- [Shift-Left Cost of Change](shift-left-cost-of-change.md) — choose the
+  cheapest lifecycle layer where the lever can falsify a defect or decision.

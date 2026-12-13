@@ -27,4 +27,4 @@ Apply evidence-backed practices for the candidate side of the hiring pipeline â€
 
 - **Full skill**: [`skills/business/career-advancement/SKILL.md`](skills/business/career-advancement/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-10T18:05:39Z
+- **Generated**: 2026-12-13T21:43:36Z
