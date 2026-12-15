@@ -2,6 +2,24 @@
 
 ## 2026-12-13
 
+* **Add**: [meaningful-test-oracles.md](meaningful-test-oracles.md) —
+  independent-oracle requirements that prevent tautological tests. Covers
+  constant-to-constant assertions, mocked-subject tests, assertions that
+  reimplement production logic, unreviewed snapshots, coverage theater,
+  negative controls, mutation checks, property/invariant oracles, and
+  falsifiability requirements for acceptance gates and production checks.
+  Grounded against current tautological-test and oracle-strength references
+  on 2026-12-13.
+* **Update**: Updated [overview.md](overview.md.tmpl) and [index.md](index.md)
+  with the new Oracle phase. Cross-linked
+  [testing-across-environments.md](testing-across-environments.md) and
+  [../rust-development-practices/testing-strategy.md](https://github.com/levonk/skills-releases/blob/main/knowledge/rust-development-practices/testing-strategy.md).
+* **Update**: Converted the canonical CI matrix examples in
+  [ci-matrix-strategy.md](ci-matrix-strategy.md) from Bun runner commands to
+  the host-canonical pnpm forms (`corepack enable`, `pnpm install
+  --frozen-lockfile`, `pnpm type-check`, `pnpm lint --max-warnings 0`,
+  `pnpm format:check`, and `pnpm test`).
+
 * **Ingest**: Authored 3 verification/testing concept pages grounded against
   Bombadil, TLA+, Lean, and the Cursor pstack statechart/formal-verification
   skills on 2026-12-13.

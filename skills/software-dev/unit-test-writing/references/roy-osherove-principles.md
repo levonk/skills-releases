@@ -51,7 +51,11 @@ right** — and never pass for the wrong reason.
 - Don't write tests that always pass (`expect(true).toBe(true)`)
 - Don't mock the system under test — only its dependencies
 - Don't assert on tautologies (`expect(result).toBe(result)`)
+- Don't derive expected values by reimplementing the production logic or by
+  reading back what a mock was configured to return
 - Use exact assertions, not "contains" or "matches" when you mean "equals"
+- For absence checks, prove the checker can detect a known-bad case
+- When practical, inject a small mutation and confirm the test fails
 
 **Trustworthiness smell test:** delete the body of the production function
 under test. Does the test fail? It should.

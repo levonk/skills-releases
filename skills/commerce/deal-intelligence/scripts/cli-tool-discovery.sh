@@ -18,7 +18,7 @@
 # Output (detect-wrapper mode, json): {"status":"wrapper|none","wrapper":"..."}
 #
 # Resolution order (resolve/exec mode):
-#   1. Devbox shell check (DEVBOX_SHELL / IN_DEVBOX_SHELL) — first, because
+#   1. Devbox shell check (DEVBOX_SHELL / IN_DEVBOX_SHELL / DEVBOX_SHELL_ENABLED) — first, because
 #      if true it simplifies all downstream logic: devbox binaries are on
 #      PATH, no wrapper detection needed.
 #      a. command -v (PATH — devbox-managed binaries are here)
@@ -40,7 +40,7 @@
 #         executables in bin/. Covers Hermit shims and similar project-local
 #         tool layouts.
 #   4. nix/uv fallback (common exit from both branches):
-#      a. If tool == uv: uv→pip fallback (ensure_devbox_package + pip)
+#      a. If tool == uv: ensure uv is recorded in devbox.json; never fall back to pip
 #      b. nix: is nix available? search nixpkgs for <tool>. If found,
 #         `nix profile install` and recheck PATH.
 #      c. uv: is uv available? search PyPI for <tool>. If found,
@@ -50,7 +50,7 @@
 # Runner mode (--runner <ecosystem>):
 #   Resolves the canonical ad-hoc runner for an ecosystem per the tech-stack table.
 #   Supported ecosystems: python, node, rust, go.
-#   - python: uv (script: `uv run --script`, package: `uvx`); fallback pip+python3
+#   - python: uv (script: `uv run --script`, package: `uvx`); no pip fallback
 #   - node:   pnpm on host (`pnpm dlx`), bun in container (`bunx`); no fallback (install pnpm)
 #   - rust:   cargo (`cargo binstall` preferred, `cargo install` fallback); no fallback
 #   - go:     go (`go install <pkg>@latest`); no fallback
@@ -62,7 +62,7 @@
 #   a specific tool to exist inside the wrapper. This is needed because the
 #   normal resolve mode checks tool existence inside devbox (step 2a), which
 #   fails for probe/nonexistent tool names. Detect-wrapper mode checks:
-#     1. Already inside a wrapper shell (DEVBOX_SHELL, MISE_SHELL, etc.) → NONE
+#     1. Already inside a wrapper shell (DEVBOX_SHELL/IN_DEVBOX_SHELL/DEVBOX_SHELL_ENABLED, MISE_SHELL, etc.) → NONE
 #        (tools are already on PATH, no prefix needed)
 #     2. devbox.json up the tree + devbox functional (hang-safe probe) → devbox run --
 #     3. .mise.toml / mise.toml up the tree + mise installed → mise exec --
@@ -158,6 +158,13 @@ walk_up() {
 	return 1
 }
 
+# devbox run/devbox shell mark the active environment with
+# DEVBOX_SHELL_ENABLED=1 and usually IN_NIX_SHELL=impure. Older docs and some
+# shell paths also mention DEVBOX_SHELL/IN_DEVBOX_SHELL, so accept all three.
+in_devbox_environment() {
+	[[ -n "${DEVBOX_SHELL:-}" || -n "${IN_DEVBOX_SHELL:-}" || -n "${DEVBOX_SHELL_ENABLED:-}" ]]
+}
+
 # --- Hang-safe command runner ---
 # Run <cmd...> with a timeout (seconds). If the command hangs, kill it and
 # return 124 (matching timeout(1) convention). stdout is preserved via temp
@@ -176,7 +183,7 @@ run_timed() {
 		# so command substitution works. Stderr passes through normally.
 		local _tmp
 		_tmp="$(mktemp 2>/dev/null || echo "/tmp/ctd.$$.tmp")"
-		"$@" >"$_tmp" 2>&1 &
+		"$@" >"$_tmp" &
 		local _pid=$!
 		local _elapsed=0
 		while kill -0 "$_pid" 2>/dev/null; do
@@ -253,22 +260,25 @@ PY
 		return 0
 	fi
 
-	# Last resort: simple grep check, then append (assumes trailing object/map).
-	if ! grep -qE "\"$pkg\"|'$pkg'" "$devbox_json" 2>/dev/null; then
-		# Insert before the final closing brace. This is a best-effort edit.
+	# Last resort: jq edit. If neither python3 nor jq is available, leave
+	# devbox.json unchanged; there is no safe shell-only JSON writer here. The
+	# install attempt remains best-effort because the tool itself is missing.
+	if command -v jq >/dev/null 2>&1; then
 		local tmp
-		tmp="$(mktemp)"
-		if tail -c 20 "$devbox_json" | grep -q '}' 2>/dev/null; then
-			python3 -c "
-import json, sys
-with open('$devbox_json', 'r') as f: data=json.load(f)
-pkgs = data.setdefault('packages', {})
-if isinstance(pkgs, dict) and '$pkg' not in pkgs: pkgs['$pkg'] = ''
-if isinstance(pkgs, list) and '$pkg' not in pkgs: pkgs.append('$pkg')
-with open('$devbox_json', 'w') as f: json.dump(data, f, indent=2); f.write('\n')
-" 2>/dev/null || return 0
+		tmp="$(mktemp "${devbox_json}.XXXXXX" 2>/dev/null || true)"
+		if [[ -n "$tmp" ]] && jq --arg pkg "$pkg" '
+			if (.packages | type) == "object" then
+				.packages[$pkg] //= ""
+			elif (.packages | type) == "array" then
+				if (.packages | index($pkg)) == null then .packages += [$pkg] else . end
+			else
+				.packages = {($pkg): ""}
+			end
+		' "$devbox_json" >"$tmp" 2>/dev/null; then
+			mv "$tmp" "$devbox_json"
+		else
+			rm -f "$tmp"
 		fi
-		rm -f "$tmp"
 	fi
 	return 0
 }
@@ -300,8 +310,8 @@ resolve_runner() {
 		binary="uv"
 		script_runner="uv run --script"
 		package_runner="uvx"
-		fallback="pip install + python3"
-		fallback_runner="python3"
+		fallback=""
+		fallback_runner=""
 		;;
 	node)
 		if in_container; then
@@ -355,12 +365,6 @@ resolve_runner() {
 	WRAPPER)
 		binary_status="wrapper"
 		wrapper="$value"
-		;;
-	FALLBACK)
-		# uv → pip fallback already resolved by resolve_tool.
-		# Treat as not_found for runner purposes; the caller uses
-		# fallback/fallback_runner instead of the binary.
-		binary_status="not_found"
 		;;
 	NOT_FOUND)
 		binary_status="not_found"
@@ -527,7 +531,7 @@ search_standard_paths() {
 # Prints "WRAPPER:<cmd>" or "NONE" to stdout.
 detect_wrapper() {
 	# 1. Already inside a wrapper shell — no prefix needed (tools on PATH)
-	if [[ -n "${DEVBOX_SHELL:-}${IN_DEVBOX_SHELL:-}" ]]; then
+	if in_devbox_environment; then
 		echo "NONE"
 		return 0
 	fi
@@ -614,7 +618,7 @@ resolve_tool() {
 	#    downstream logic: devbox-managed binaries are on PATH, no wrapper
 	#    detection needed (skip mise/flox/direnv/nix).
 	local in_devbox_shell=0
-	if [[ -n "${DEVBOX_SHELL:-}" || -n "${IN_DEVBOX_SHELL:-}" ]]; then
+	if in_devbox_environment; then
 		in_devbox_shell=1
 	fi
 
@@ -745,33 +749,12 @@ resolve_tool() {
 	#    branches). Tries to install the not-found tool via available package
 	#    managers, searching the repo first before attempting install.
 	#
-	# a. uv→pip fallback (special case for tool == uv):
-	#    if uv is not found, ensure it is recorded in devbox.json (so devbox
-	#    can provide it next time) and fall back to pip/pip3/python3 -m pip
-	#    for Python package operations.
+	# a. uv special case: if uv is not found, ensure it is recorded in
+	#    devbox.json (so devbox can provide it next time). Never fall back to
+	#    pip — Python package operations use uv only. After recording the
+	#    missing package, continue to the nix/manual resolution paths below.
 	if [[ "$tool" == "uv" ]]; then
-		# Add uv to the nearest devbox.json if one exists.
 		ensure_devbox_package uv >/dev/null 2>&1 || true
-
-		# Fall back to pip if available.
-		local pip_cmd=""
-		for candidate in pip3 pip "python3 -m pip"; do
-			if command -v "$candidate" >/dev/null 2>&1; then
-				pip_cmd="$candidate"
-				break
-			fi
-		done
-		# For the compound command "python3 -m pip", command -v on the whole
-		# string fails. Check its components separately.
-		if [[ -z "$pip_cmd" ]]; then
-			if command -v python3 >/dev/null 2>&1; then
-				pip_cmd="python3 -m pip"
-			fi
-		fi
-		if [[ -n "$pip_cmd" ]]; then
-			echo "FALLBACK:pip:$pip_cmd"
-			return 0
-		fi
 	fi
 
 	# b. nix fallback: is nix available? Search nixpkgs for <tool>. If a
@@ -875,25 +858,6 @@ if [[ "$exec_mode" -eq 1 ]]; then
 			;;
 		esac
 		;;
-	FALLBACK)
-		# Fallback mode: for uv with pip fallback, install uv then exec it.
-		if [[ "$tool" == "uv" ]]; then
-			pip_cmd="${value#pip:}"
-			if [[ -n "$pip_cmd" ]]; then
-				echo "[cli-tool-discovery] uv not found; installing uv via $pip_cmd" >&2
-				$pip_cmd install --user uv >/dev/null 2>&1 || true
-				# Try to find uv again after install
-				if path="$(command -v uv 2>/dev/null || true)" && [[ -n "$path" ]]; then
-					exec "$path" "${tool_args[@]}"
-				fi
-				# If install failed or uv still not on PATH, try pip directly
-				echo "[cli-tool-discovery] uv install failed; running through pip directly is not supported" >&2
-				exit 127
-			fi
-		fi
-		echo "NOT_FOUND: $tool" >&2
-		exit 127
-		;;
 	NOT_FOUND)
 		echo "NOT_FOUND: $tool" >&2
 		echo "Checked: PATH, devbox, mise, flox, direnv, nix, standard locations, package managers" >&2
@@ -914,24 +878,6 @@ else
 			printf '{"status":"wrapper","wrapper":"%s","tool":"%s"}\n' "$value $tool" "$tool"
 		else
 			echo "WRAPPER: $value $tool"
-		fi
-		;;
-	FALLBACK)
-		# Fallback mode: uv → pip
-		if [[ "$tool" == "uv" ]]; then
-			pip_cmd="${value#pip:}"
-			if [[ "$json_output" -eq 1 ]]; then
-				# shellcheck disable=SC2016 # JSON template uses literal backticks, not expansion
-				printf '{"status":"fallback","tool":"%s","fallback":"pip","runner":"%s","message":"uv not found; %s is available as a fallback for Python package operations. Consider running `devbox install` or `%s install --user uv` to install uv."}\n' "$tool" "$pip_cmd" "$pip_cmd" "$pip_cmd"
-			else
-				echo "FALLBACK: pip ($pip_cmd) — uv not found; use pip for Python package operations or install uv with '$pip_cmd install --user uv'"
-			fi
-		else
-			if [[ "$json_output" -eq 1 ]]; then
-				printf '{"status":"fallback","tool":"%s","fallback":"%s"}\n' "$tool" "$value"
-			else
-				echo "FALLBACK: $value"
-			fi
 		fi
 		;;
 	NOT_FOUND)

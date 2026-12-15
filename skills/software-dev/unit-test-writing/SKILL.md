@@ -1,13 +1,13 @@
 ---
 name: unit-test-writing
-description: "Write unit tests in the style of Roy Osherove's 'The Art of Unit Testing' — readable, maintainable, and trustworthy. Use when writing unit tests, adding test coverage, creating test cases for existing code, or learning unit testing best practices. Triggers on 'write unit tests', 'create tests', 'test this code', 'add test coverage', 'unit test best practices', or 'Roy Osherove style tests'. Do NOT trigger on general coding questions, bug fixes, feature implementation, or end-to-end/integration test setup — this skill is for unit test authoring, not integration or e2e testing."
-version: 1.0.0
+description: "Write unit tests in the style of Roy Osherove's 'The Art of Unit Testing' — readable, maintainable, trustworthy, and backed by independent falsifiable oracles that prevent tautological tests. Use when writing unit tests, adding test coverage, creating test cases for existing code, or learning unit testing best practices. Triggers on 'write unit tests', 'create tests', 'test this code', 'add test coverage', 'unit test best practices', or 'Roy Osherove style tests'. Do NOT trigger on general coding questions, bug fixes, feature implementation, or end-to-end/integration test setup — this skill is for unit test authoring, not integration or e2e testing."
+version: 1.1.0
 owner: "https://github.com/levonk"
 status: "ready"
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-18"
-  last-used: "2026-07-18"
+  knowledge-basis: "2026-12-13"
+  last-used: "2026-12-13"
 tags:
   - "ai/skill"
   - "unit-testing"
@@ -15,6 +15,7 @@ tags:
   - "art-of-unit-testing"
   - "tdd"
   - "testing"
+  - "test-oracles"
 see-also:
   - skill: code-quality-validation
     relationship: "related"
@@ -27,7 +28,7 @@ see-also:
     description: "Characterization tests are the foundation of safe refactoring"
   - knowledge: cicd-testing-practices
     relationship: "reference"
-    description: "CI/CD testing patterns and pipeline integration"
+    description: "CI/CD testing patterns, meaningful test oracles, and pipeline integration"
 
 ---
 
@@ -148,9 +149,9 @@ When the tool is not found by any of the above methods, the script tries to
 install it via available package managers — searching the repo first before
 attempting install:
 
-- **uv → pip** (special case for `tool == uv`): ensures uv is recorded in
-  devbox.json and falls back to pip/pip3/python3 -m pip for Python package
-  operations.
+- **uv special case** (`tool == uv`): ensures uv is recorded in devbox.json,
+  then continues to nix/manual resolution. The resolver never falls back to
+  pip — Python package operations use uv only.
 - **nix**: if nix is available, searches nixpkgs for `<tool>` (via
   `nix eval nixpkgs#<tool>.meta.mainProgram`). If a package exists, installs
   it via `nix profile install` and rechecks PATH.
@@ -215,8 +216,9 @@ flowchart TD
     RepoRootFound -- "yes" --> FoundRepoRoot["FOUND: path"]
     RepoRootFound -- "no" --> FallbackStart
     FallbackStart --> UvSpecial{"4a. tool == uv?"}
-    UvSpecial -- "yes" --> PipFallback["FALLBACK: pip<br/>(ensure_devbox_package + pip)"]
-    UvSpecial -- "no" --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "yes" --> UvDevbox["ensure_devbox_package(uv)<br/>never fall back to pip"]
+    UvDevbox --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "no" --> NixFallback
     NixFallback -- "found + installed" --> NixRecheck["recheck PATH"]
     NixRecheck --> NixFound{"found?"}
     NixFound -- "yes" --> FoundNix["FOUND: path"]
@@ -242,8 +244,8 @@ flowchart TD
   "wrapper": "",
   "script": "uv run --script",
   "package": "uvx",
-  "fallback": "pip install + python3",
-  "fallback_runner": "python3",
+  "fallback": "",
+  "fallback_runner": "",
   "recommendation": ""
 }
 ```
@@ -254,7 +256,7 @@ flowchart TD
 | `binary_status` | `found` (use `binary_path`), `wrapper` (use `wrapper`), `not_found` (use `fallback`/`recommendation`) |
 | `script` | The runner for inline-metadata scripts (PEP 723). Empty for ecosystems without an equivalent. |
 | `package` | The runner for ad-hoc package execution (`uvx`, `pnpm dlx`, `bunx`, `cargo binstall -y`, `go install`) |
-| `fallback` | The fallback approach when the binary is not found (e.g. `pip install + python3`). Empty if no fallback exists. |
+| `fallback` | The fallback approach when the binary is not found. Empty if no fallback exists; Python has no pip fallback because Python package operations use uv only. |
 | `fallback_runner` | The command to use for the fallback. Empty if no fallback exists. |
 | `recommendation` | When `binary_status` is `not_found`: either "add to devbox.json", "use fallback", or "install manually". Empty otherwise. |
 
@@ -262,7 +264,7 @@ Ecosystem mapping:
 
 | Ecosystem | Binary | Script runner | Package runner | Fallback |
 |-----------|--------|---------------|----------------|----------|
-| `python` | `uv` | `uv run --script` | `uvx` | `pip install + python3` |
+| `python` | `uv` | `uv run --script` | `uvx` | none — install/provision `uv` |
 | `node` (host) | `pnpm` | — | `pnpm dlx` | none (install pnpm) |
 | `node` (container) | `bun` | — | `bunx` | none |
 | `rust` | `cargo` | — | `cargo binstall -y` | `cargo install` |

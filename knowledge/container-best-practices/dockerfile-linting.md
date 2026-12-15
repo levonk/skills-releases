@@ -1,7 +1,7 @@
 ---
 type: Practice
 title: Dockerfile Linting — hadolint in CI
-description: Run hadolint on every Dockerfile in CI to catch the patterns in this bundle automatically: npm install vs npm ci, COPY . without .dockerignore, unpinned tags.
+description: "Run hadolint on every Dockerfile in CI to catch the patterns in this bundle automatically: mutable package-manager installs versus lockfile-frozen installs, COPY . without .dockerignore, unpinned tags."
 tags: [docker, dockerfile, linting, hadolint, ci, quality-gate]
 date:
   created: "2026-07-17"
@@ -29,7 +29,7 @@ things; CI doesn't.
 
 ## Symptoms
 
-- A Dockerfile with `npm install` instead of `npm ci` ships to production.
+- A Dockerfile with a mutable package-manager install instead of a lockfile-frozen install ships to production.
 - A Dockerfile with `COPY .` and no `.dockerignore` ships 500 MB of context.
 - A Dockerfile with an unpinned `FROM node:latest` ships a different image
   every build.
@@ -41,7 +41,7 @@ in CI. It catches exactly the patterns in this bundle:
 
 | hadolint rule | Catches | See |
 |---------------|---------|-----|
-| DL3016 | `npm install` vs `npm ci` | [layer-cache-order](/layer-cache-order.md) |
+| DL3016 | `npm install` vs `npm ci` (pnpm equivalent: `pnpm install --frozen-lockfile`) | [layer-cache-order](/layer-cache-order.md) |
 | DL3022 | `COPY .` without `.dockerignore` | [build-context-hygiene](/build-context-hygiene.md) |
 | DL3007 | `FROM ...:latest` | [pin-image-digests](/pin-image-digests.md) |
 | DL3006 | Unpinned `FROM` tag | [pin-image-digests](/pin-image-digests.md) |
@@ -76,7 +76,7 @@ hadolint --no-fail Dockerfile
 
 ### Severity thresholds
 
-- `error` — fail the build (e.g. `npm install` in production Dockerfile).
+- `error` — fail the build (e.g. a mutable package-manager install in a production Dockerfile).
 - `warning` — warn but don't fail (e.g. unpinned minor version tag).
 - `info` — informational (e.g. style suggestions).
 

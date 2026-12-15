@@ -66,7 +66,8 @@ auto-spawning, `--list-jobs`, and `--cancel-job <id>`.
   the no-args home view so it never drifts; `--gen-skill --check` exits non-zero
   if the committed skill is stale (for CI). Output must be byte-identical across
   re-runs so CI can diff cleanly. Strip live state; rewrite command examples to
-  non-interactive forms (`npx -y`, `uvx`, `pnpm dlx`).
+  non-interactive forms (`pnpm dlx`, `uvx`). Translate upstream `npx` examples
+  to `pnpm dlx` before copying them.
 - **Coding-agent hook wiring**: extend session integrations beyond Claude Code,
   Codex, and OpenCode to Devin, Cursor, Continue, Aider (opt-in). Ship
   `--install-agent-hooks` / `--uninstall-agent-hooks` that wire the tool into

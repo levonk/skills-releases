@@ -73,4 +73,4 @@ uv run --script scripts/dev_env_upsert.py validate --target .
 
 - **Full skill**: [`skills/software-dev/dev-env-upsert/SKILL.md`](skills/software-dev/dev-env-upsert/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T17:00:32Z
+- **Generated**: 2026-12-15T22:55:39Z

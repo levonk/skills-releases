@@ -199,7 +199,7 @@ cp package.json package.json.backup
 ./scripts/surgical-edit.sh package.json '.version = "1.1.0"'
 
 # Test changes
-if npm test >/dev/null 2>&1; then
+if pnpm test >/dev/null 2>&1; then
   echo "Changes validated successfully"
 else
   echo "Rolling back changes"

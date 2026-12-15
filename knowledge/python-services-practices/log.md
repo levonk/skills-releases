@@ -1,5 +1,23 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Update**: Expanded [pyproject-toml-manifest.md](pyproject-toml-manifest.md)
+  with uv package mutation commands: `uv pip install` / `uv pip uninstall`
+  for pip-compatible virtualenv workflows, `uv add` / `uv remove` where a
+  uv-managed pyproject project has adopted them, and `uv sync` for locked
+  project environments. Bare `pip install` and `pip uninstall` are
+  explicitly prohibited because they create hidden environment state outside
+  the canonical manifest/lock workflow. Cross-linked the new
+  [dev-environment package-manager command discipline](https://github.com/levonk/skills-releases/blob/main/knowledge/dev-environment-practices/package-manager-command-discipline.md)
+  concept and updated [index.md](index.md) and [overview.md.tmpl](overview.md.tmpl).
+* **Update**: Removed the former pip fallback contract from
+  [standalone-scripts.md](standalone-scripts.md). Missing `uv` is now a
+  toolchain-remediation condition: add/provision `uv` through devbox or the
+  approved environment path, use plain `python3` only when no dependency
+  provisioning is needed, and never install or uninstall packages with bare
+  pip as a fallback.
+
 ## 2026-07-26
 * **Migration**: Migrated `## Citations` body sections to `sources` frontmatter with stable `id` attributes per OKF v0.2 §13.1.
 * **Migration**: Migrated bundle from OKF v0.1 to OKF v0.2 — bumped `okf_version` in index.md. No `# Citations` sections or `timestamp` fields to migrate.

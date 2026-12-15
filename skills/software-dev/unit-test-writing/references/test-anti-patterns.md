@@ -263,30 +263,58 @@ it("fetchUser_notFound_throwsNotFoundError", async () => {
 
 ## 8. Tautological Assertions
 
-**Smell:** Asserting that a value equals itself, or that something is defined
-when it's always defined.
+**Smell:** Asserting that a value equals itself, asserting what a mock was
+configured to return, reimplementing production logic to compute the expected
+value, or accepting generated snapshot output without review.
 
 ```typescript
-// BAD
+// BAD — self-comparison
 it("createUser_returnsUser", () => {
   const user = service.createUser("Alice");
   expect(user).toBe(user);
   expect(user).toBeDefined(); // It's obviously defined — we just assigned it
 });
+
+// BAD — mock theater: proves only the mock configuration
+it("loadUser_returnsActiveUser", async () => {
+  vi.mocked(loadUser).mockResolvedValue({ id: "u1", active: true });
+  const user = await loadUser("u1");
+  expect(user.active).toBe(true);
+});
+
+// BAD — mirrored implementation: TAX_RATE comes from the production module,
+// so one bug in that constant or formula appears on both sides
+it("priceWithTax_addsTax", () => {
+  expect(priceWithTax(100)).toBe(100 + 100 * PRODUCTION_TAX_RATE);
+});
 ```
 
 **Why it's bad:**
-- The test cannot fail — it tests nothing
-- Gives false confidence in coverage
+- The test cannot fail when production behavior is wrong — it tests nothing
+- It gives false confidence in coverage and review
+- It trains reviewers and agents to treat green output as evidence when the
+  assertion has no independent oracle
 
-**Fix:** Assert on the specific outcomes that matter.
+**Fix:** Assert on independent expectations derived from requirements,
+examples, invariants, reviewed golden output, or a separate reference.
 
 ```typescript
 it("createUser_returnsUserWithProvidedName", () => {
   const user = service.createUser("Alice");
   expect(user.name).toBe("Alice");
 });
+
+it("priceWithTax_hundredDollarsAtEightPercent_returnsOneHundredEight", () => {
+  expect(priceWithTax(100)).toBe(108);
+});
 ```
+
+For interaction-heavy code, use the mock to verify the boundary contract
+(did the unit call the dependency correctly?) and cover real behavior in an
+integration test. For absence assertions, add a negative control proving the
+checker can detect the forbidden condition. When practical, inject a small
+mutation (`>` to `>=`, removed guard, flipped boolean) and confirm the test
+fails. If it does not, rewrite or delete the test.
 
 ## 9. Testing Framework Features
 

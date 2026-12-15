@@ -1,13 +1,13 @@
 ---
 name: ai-upsert
 description: "Create and maintain three types of compounding AI artifacts — skills, OKF knowledge bundles, and agents. Determines which type the user needs, recommends the best fit if they ask for the wrong one, and asks the user to choose before implementing. For skills: create from scratch, convert workflows (preserving git history via git mv), update existing skills, run evals, benchmark performance, and optimize descriptions. For knowledge bundles: create OKF-compliant bundles, ingest new sources, query bundles for answers, and lint for contradictions. For agents: recognize agent creation/update requests and route to the dedicated agent-upsert skill, which handles scaffolding, frontmatter customization, design focus, verification, and auditing. Use when users want to create a skill, create a knowledge bundle, create an agent, convert a workflow to a skill, edit/optimize an existing skill, run skill evals, benchmark skill performance, organize structured knowledge into a compounding markdown wiki, create OKF bundles, add sources to bundles, query bundles, health-check bundles, scaffold a new agent, or audit an existing agent definition. Make sure to use this skill whenever the user mentions skill creation, skill development, skill testing, skill evaluation, skill benchmarking, skill optimization, workflow-to-skill conversion, knowledge bundles, OKF, Open Knowledge Format, concept documents, bundle ingest, bundle query, bundle lint, agent creation, agent design, agent scaffolding, agent updating, agent auditing, agent optimization, or wants to package/distribute skills, even if they don't explicitly ask for a \"skill creator,\" \"knowledge bundle creator,\" or \"agent creator.\" Do NOT trigger on general coding questions, bug fixes, feature implementation, code review, general documentation questions, one-off markdown files, or README creation (use readme-upsert) — this skill is for skill, knowledge bundle, and agent lifecycle management, not general development or writing."
-version: 3.5.0
+version: 3.5.1
 okf-supported-version: "0.2"
 user-invocable: true
 disable-model-invocation: true
 date:
   created: "2026-05-25"
-  knowledge-basis: "2026-07-31"
+  knowledge-basis: "2026-12-13"
   last-used: "2026-12-15"
 tags:
   - "ai/skill"
@@ -242,9 +242,9 @@ When the tool is not found by any of the above methods, the script tries to
 install it via available package managers — searching the repo first before
 attempting install:
 
-- **uv → pip** (special case for `tool == uv`): ensures uv is recorded in
-  devbox.json and falls back to pip/pip3/python3 -m pip for Python package
-  operations.
+- **uv special case** (`tool == uv`): ensures uv is recorded in devbox.json,
+  then continues to nix/manual resolution. The resolver never falls back to
+  pip — Python package operations use uv only.
 - **nix**: if nix is available, searches nixpkgs for `<tool>` (via
   `nix eval nixpkgs#<tool>.meta.mainProgram`). If a package exists, installs
   it via `nix profile install` and rechecks PATH.
@@ -309,8 +309,9 @@ flowchart TD
     RepoRootFound -- "yes" --> FoundRepoRoot["FOUND: path"]
     RepoRootFound -- "no" --> FallbackStart
     FallbackStart --> UvSpecial{"4a. tool == uv?"}
-    UvSpecial -- "yes" --> PipFallback["FALLBACK: pip<br/>(ensure_devbox_package + pip)"]
-    UvSpecial -- "no" --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "yes" --> UvDevbox["ensure_devbox_package(uv)<br/>never fall back to pip"]
+    UvDevbox --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "no" --> NixFallback
     NixFallback -- "found + installed" --> NixRecheck["recheck PATH"]
     NixRecheck --> NixFound{"found?"}
     NixFound -- "yes" --> FoundNix["FOUND: path"]
@@ -336,8 +337,8 @@ flowchart TD
   "wrapper": "",
   "script": "uv run --script",
   "package": "uvx",
-  "fallback": "pip install + python3",
-  "fallback_runner": "python3",
+  "fallback": "",
+  "fallback_runner": "",
   "recommendation": ""
 }
 ```
@@ -348,7 +349,7 @@ flowchart TD
 | `binary_status` | `found` (use `binary_path`), `wrapper` (use `wrapper`), `not_found` (use `fallback`/`recommendation`) |
 | `script` | The runner for inline-metadata scripts (PEP 723). Empty for ecosystems without an equivalent. |
 | `package` | The runner for ad-hoc package execution (`uvx`, `pnpm dlx`, `bunx`, `cargo binstall -y`, `go install`) |
-| `fallback` | The fallback approach when the binary is not found (e.g. `pip install + python3`). Empty if no fallback exists. |
+| `fallback` | The fallback approach when the binary is not found. Empty if no fallback exists; Python has no pip fallback because Python package operations use uv only. |
 | `fallback_runner` | The command to use for the fallback. Empty if no fallback exists. |
 | `recommendation` | When `binary_status` is `not_found`: either "add to devbox.json", "use fallback", or "install manually". Empty otherwise. |
 
@@ -356,7 +357,7 @@ Ecosystem mapping:
 
 | Ecosystem | Binary | Script runner | Package runner | Fallback |
 |-----------|--------|---------------|----------------|----------|
-| `python` | `uv` | `uv run --script` | `uvx` | `pip install + python3` |
+| `python` | `uv` | `uv run --script` | `uvx` | none — install/provision `uv` |
 | `node` (host) | `pnpm` | — | `pnpm dlx` | none (install pnpm) |
 | `node` (container) | `bun` | — | `bunx` | none |
 | `rust` | `cargo` | — | `cargo binstall -y` | `cargo install` |

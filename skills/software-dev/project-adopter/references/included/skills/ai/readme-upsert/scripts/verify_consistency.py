@@ -194,7 +194,7 @@ def get_makefile_targets(project_root: Path) -> set[str]:
     return targets
 
 
-def get_npm_scripts(project_root: Path) -> set[str]:
+def get_package_json_scripts(project_root: Path) -> set[str]:
     """Extract script names from package.json."""
     pkg = project_root / "package.json"
     if not pkg.exists():
@@ -216,9 +216,37 @@ def extract_make_commands(text: str) -> set[str]:
     return set(re.findall(r"\bmake\s+([a-zA-Z_][\w-]*)", text))
 
 
-def extract_npm_commands(text: str) -> set[str]:
-    """Extract `npm run <command>` references from markdown text."""
-    return set(re.findall(r"\bnpm\s+run\s+([a-zA-Z_][\w-]*)", text))
+# pnpm CLI verbs that are not package-script names when written as
+# `pnpm <verb>`. `pnpm test`, `pnpm build`, `pnpm dev`, etc. are intentionally
+# absent — those are package-script shorthand forms and should be validated.
+_PNPM_BUILTIN_COMMANDS = {
+    "add", "audit", "bin", "cat-index", "cat-file", "cat-manifest", "config",
+    "create", "dedupe", "deploy", "doctor", "env", "exec", "dlx", "fetch",
+    "find-hash", "help", "i", "import", "init", "install", "licenses", "link",
+    "ln", "ls", "list", "outdated", "pack", "patch", "patch-commit",
+    "patch-remove", "prune", "publish", "rebuild", "remove", "rm", "root",
+    "run", "self-update", "server", "setup", "store", "uninstall", "unlink",
+    "up", "update", "why",
+}
+
+
+def extract_package_script_commands(text: str) -> set[tuple[str, str]]:
+    """Extract package-script references from markdown text.
+
+    Returns `(display_command, script_name)` pairs for `npm run <script>`,
+    `pnpm run <script>`, and pnpm shorthand `pnpm <script>`. pnpm CLI verbs
+    such as `pnpm add`, `pnpm install`, `pnpm exec`, and `pnpm dlx` are not
+    treated as script references.
+    """
+    refs: set[tuple[str, str]] = set()
+    for cmd in re.findall(r"\bnpm\s+run\s+([a-zA-Z_][\w:-]*(?:\.[\w:-]+)*)", text):
+        refs.add((f"npm run {cmd}", cmd))
+    for cmd in re.findall(r"\bpnpm\s+run\s+([a-zA-Z_][\w:-]*(?:\.[\w:-]+)*)", text):
+        refs.add((f"pnpm run {cmd}", cmd))
+    for cmd in re.findall(r"\bpnpm\s+([a-zA-Z_][\w:-]*(?:\.[\w:-]+)*)", text):
+        if cmd not in _PNPM_BUILTIN_COMMANDS:
+            refs.add((f"pnpm {cmd}", cmd))
+    return refs
 
 
 def check_command_existence(file_path: Path, project_root: Path, verbose: bool) -> list[str]:
@@ -228,7 +256,7 @@ def check_command_existence(file_path: Path, project_root: Path, verbose: bool) 
 
     just_targets = get_justfile_targets(project_root)
     make_targets = get_makefile_targets(project_root)
-    npm_scripts = get_npm_scripts(project_root)
+    package_scripts = get_package_json_scripts(project_root)
 
     # Check `just` commands
     for cmd in extract_just_commands(text):
@@ -240,10 +268,10 @@ def check_command_existence(file_path: Path, project_root: Path, verbose: bool) 
         if make_targets and cmd not in make_targets:
             issues.append(f"  {file_path.name}: `make {cmd}` referenced but not found in Makefile")
 
-    # Check `npm run` commands
-    for cmd in extract_npm_commands(text):
-        if npm_scripts and cmd not in npm_scripts:
-            issues.append(f"  {file_path.name}: `npm run {cmd}` referenced but not found in package.json scripts")
+    # Check package-script commands
+    for display, cmd in extract_package_script_commands(text):
+        if package_scripts and cmd not in package_scripts:
+            issues.append(f"  {file_path.name}: `{display}` referenced but not found in package.json scripts")
 
     if verbose and not issues:
         print(f"  [ok] command existence: {file_path.name}")

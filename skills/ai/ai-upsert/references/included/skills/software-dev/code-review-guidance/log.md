@@ -1,5 +1,14 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Update**: Added test-oracle quality to the review checklist. Reviewers
+  must reject tautological assertions, implementation-mirrored expectations,
+  mock-configured values asserted back, unreviewed snapshot truth, and absence
+  checks without a negative control. Added Definition-of-Done items requiring
+  independent oracles and pre-fix failure evidence for regression tests.
+* **Version**: Bumped from 1.4.0 to 1.5.0.
+
 ## 2026-08-01
 
 * **Bundled dependency**: Added `code-quality-validation` skill as a bundled

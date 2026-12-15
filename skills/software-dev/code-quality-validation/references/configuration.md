@@ -25,8 +25,8 @@ Create `.quality-validator.json` in project root:
     }
   },
   "custom": {
-    "pre_commands": ["npm install"],
-    "post_commands": ["npm run build"]
+    "pre_commands": ["pnpm install"],
+    "post_commands": ["pnpm build"]
   }
 }
 ```
@@ -39,8 +39,8 @@ Create `.quality-validator.json` in project root:
   "javascript": {
     "eslint_config": ".eslintrc.js",
     "prettier_config": ".prettierrc",
-    "test_command": "npm test",
-    "coverage_command": "npm run coverage"
+    "test_command": "pnpm test",
+    "coverage_command": "pnpm coverage"
   }
 }
 ```

@@ -289,7 +289,7 @@ This skill uses `git-filter-repo` for history preservation:
 
 **Installation**:
 ```bash
-pip install git-filter-repo
+uv tool install git-filter-repo
 ```
 
 **Why git-filter-repo**:

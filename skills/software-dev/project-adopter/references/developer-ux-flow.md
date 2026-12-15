@@ -324,8 +324,8 @@ Create `docker/Dockerfile`:
 # Multi-stage build for production
 FROM node:24-alpine as builder
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
+COPY package.json pnpm-lock.yaml ./
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate && pnpm install --frozen-lockfile --prod
 
 FROM node:24-alpine as runtime
 WORKDIR /app

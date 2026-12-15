@@ -104,7 +104,8 @@ rg -l 'ai/skill' src/current/skills/ --glob "SKILL.md"
   `references/`, `assets/` — customize or delete them
 - `init_skill.py` materializes `cli-tool-discovery.sh.tmpl` and
   `resolve-reference.sh.tmpl` into new skills, adds `uv` to `devbox.json` when
-  present, and makes `example.py` fall back from `uv` to `pip` / `python3 -m pip`
+  present, and makes `example.py` report/remediate missing `uv` rather than
+  falling back to `pip` / `python3 -m pip`
 - Knowledge-bundle references that are needed offline should be materialized
   with `includeTree`; `resolve-reference.sh` provides runtime three-tier fallback
   for the rest

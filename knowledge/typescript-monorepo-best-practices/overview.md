@@ -1,12 +1,12 @@
 ---
 type: Synthesis
 title: TypeScript Monorepo Best Practices Overview
-description: Synthesis of TypeScript monorepo conventions — explicit file extensions, safe path aliases, ESLint composition, pnpm + Nx, Vitest testing, package/app naming, code style, monorepo structure, and build tool selection (Rolldown/tsup/tsc).
+description: Synthesis of TypeScript monorepo conventions — explicit file extensions, safe path aliases, ESLint composition, exact pnpm command discipline + Nx, Vitest testing, package/app naming, code style, monorepo structure, and build tool selection (Rolldown/tsup/tsc).
 tags: [typescript, monorepo, pnpm, nx, eslint, vitest, best-practices, overview, synthesis]
 date:
   created: "2026-07-17"
-  knowledge-basis: "2026-07-17"
-  last-used: "2026-07-17"
+  knowledge-basis: "2026-12-13"
+  last-used: "2026-12-13"
 sources:
   - id: job-aide-typescript-rules-md
     resource: https://github.com/lrepo52/job-aide/blob/main/.devin/rules/typescript-rules.md
@@ -168,7 +168,7 @@ Each phase has practices that prevent specific failure modes:
 | File extensions | [Explicit File Extensions](explicit-file-extensions.md) | ESM/CJS ambiguity, tooling resolution errors, mixed module system confusion |
 | Path aliases | [Path Alias Safety](path-alias-safety.md) | `@/*` conflicts with npm scoped packages, unclear import intent |
 | Linting | [ESLint Composition API](eslint-composition-api.md) | Copy-paste ESLint configs, untested plugin additions, inconsistent rule sets |
-| Package management | [pnpm and Nx Monorepo](pnpm-nx-monorepo.md) | npm/yarn drift, non-deterministic installs, external dep version drift across packages, fragmented build system for polyglot projects |
+| Package management | [pnpm and Nx Monorepo](pnpm-nx-monorepo.md) | npm/npx-shaped commands in a pnpm workspace, yarn/bun drift, non-deterministic installs, external dep version drift, fragmented build system for polyglot projects |
 | Testing | [Vitest Testing](vitest-testing.md) | `.test.ts` extension mismatch, unit/integration test conflation |
 | Naming | [Package Naming Convention](package-naming-convention.md), [Application Naming Convention](app-naming-convention.md) | Inconsistent directory structure, unclear package status (active vs icebox) |
 | Structure | [Monorepo Structure](monorepo-structure.md) | Packages scattered by app, no clear shared/core boundary |
@@ -196,8 +196,9 @@ kept in sync via the templater at build time.
 |----------|---------|-----|-----------|------------|
 | build | Build orchestrator | **Nx** | Turborepo, Bazel, Pants | — |
 | build | Task runner | **just** (justfile) | Makefiles, npm scripts, custom shell scripts | — |
-| build | Development environment (system tools) | **devbox** (Nix-backed) + direnv | brew/apt/system npm/pip for system tools, raw Nix flakes, mise | Language-native package managers (pnpm/cargo/uv/pip) remain canonical for language libraries — never install language deps via devbox |
+| build | Development environment (system tools) | **devbox** (Nix-backed) + direnv | brew/apt/system npm/pip for system tools, raw Nix flakes, mise | Language-native package managers (pnpm/cargo/uv) remain canonical for language libraries — never install language deps via devbox |
 | node | Package manager | **pnpm** | npm, yarn, bun | — |
+| node | Dependency mutation, install, and scripts | **`pnpm add <pkg>`** / **`pnpm add -D <pkg>`** / **`pnpm remove <pkg>`** / **`pnpm install`** / **`pnpm <script>`** | `npm install <pkg>`, `npm uninstall <pkg>`, `npm ci`, `npm run <script>` | Translate upstream npm docs before copying them. See `dev-environment-practices/package-manager-command-discipline.md` |
 | node | External dependency version management (monorepo) | **`catalog:` protocol** (versions centralized in `pnpm-workspace.yaml`, `catalogMode: strict`) | Hardcoded version ranges duplicated across sub-package `package.json` files, `"*"` (resolves to latest registry release — does NOT inherit from root) | `workspace:*` remains for internal workspace packages; `catalog:` is for external registry deps. See `typescript-monorepo-best-practices/pnpm-nx-monorepo.md` |
 | node | Ad-hoc package execution (host / pnpm workspace) | **`pnpm dlx <pkg>`** (for packages not installed) or **`pnpm exec <cmd>`** (for workspace-installed binaries) | `npx`, `bunx`, `yarn dlx`, `bun x` | None — `pnpm dlx`/`pnpm exec` always, even when contributing to upstream projects that use a different package manager |
 | node | Test runner (TypeScript) | **Vitest** | Jest, Mocha/Chai, Playwright Test Runner | Playwright is still used for E2E browser automation — just not as the primary test runner |
@@ -207,7 +208,8 @@ kept in sync via the templater at build time.
 | node | Linter | **ESLint** (`@antfu/eslint-config` + `@job-aide/tools-lint-eslint-config`) | Biome, XO | — |
 | node | Formatter | **ESLint stylistic rules** (via antfu) — no separate formatter | Prettier, Biome | — |
 | node | ORM (TypeScript) | **Drizzle ORM** | Prisma, Kysely, raw SQL | — |
-| python | Ad-hoc package execution (Python, packages) | **`uvx <pkg>`** | `pip install` at runtime, `python -m pip install` in scripts, `pipx run` | Use `uvx` for one-off package execution; `uv run --script` for PEP 723 inline-metadata scripts. When `uv` is not on PATH, resolve via `cli-tool-discovery.sh --runner python` and follow the `recommendation` (add to devbox.json, or fall back to `pip install` + `python3` when no `devbox.json` exists) |
+| python | Ad-hoc package execution (Python, packages) | **`uvx <pkg>`** | `pip install` at runtime, `python -m pip install` in scripts, `pipx run` | Use `uvx` for one-off package execution; `uv run --script` for PEP 723 inline-metadata scripts. When `uv` is not on PATH inside a managed project, fix the toolchain path (usually devbox) rather than silently falling back to bare pip |
+| python | Pip-compatible environment mutation | **`uv pip install <pkg>`** / **`uv pip uninstall <pkg>`** | `pip install <pkg>`, `python -m pip install <pkg>`, `pip uninstall <pkg>` | Lower-level interface for explicitly managed virtualenvs. For uv-managed pyproject projects, prefer `uv add`/`uv remove` and `uv sync` so the manifest and lockfile stay authoritative. See `dev-environment-practices/package-manager-command-discipline.md` |
 | python | Ad-hoc script execution (Python, PEP 723) | **`uv run --script <file>`** | `python3 <file>` (when deps are pre-installed), `pip install` + `python3 <file>` | The PEP 723 `# /// script` block is a comment to `python3`, so `python3 script.py` works if deps are already installed. `uv run --script` provisions deps automatically. See `python-services-practices/standalone-scripts.md` |
 | python | Python orchestration | **nox** | Bazel, Pants | — |
 | rust | Ad-hoc package execution (Rust) | **`cargo binstall -y <pkg>`** (prebuilt binaries) | `cargo install <pkg>` (source build, slow), `rustup component add` | `cargo binstall` fetches prebuilt binaries — much faster than `cargo install`. Use `cargo install` only when binstall has no package for the target. Resolve via `cli-tool-discovery.sh --runner rust` |
@@ -216,7 +218,7 @@ kept in sync via the templater at build time.
 | shell | Test runner (shell / bash) | **bats-core** (`bats` executable, `bats-core` + `bats-support` + `bats-assert` + `bats-file` libraries) | Plain shell scripts masquerading as tests, `shunit2`, `shellcheck` used as a test runner, hand-rolled `test_*.sh` scripts with `set -e` and assertions | Ad-hoc one-line smoke checks (`script.sh && echo ok`) inside a Justfile are fine for smoke commands but do not count as a test suite; promote them to a `bats` file when they grow past one assertion |
 | shell | Linter (shell / bash) | **shellcheck** (`shellcheck -x` for sourced scripts) | `sh -n` (syntax-only, no semantic checks), ignoring shell issues, relying on `set -e` alone | `shellcheck` is a static analyzer — it catches common shell bugs (unquoted variables, word-splitting, SC2086, etc.) but does not execute code. Not a replacement for `bats` behavior tests. Use `-x` to follow sourced scripts |
 | shell | Formatter (shell / bash) | **shfmt** (default: `shfmt -i 2 -ci -bn` — 2-space indent, case indent, binary-next-line) | hand-rolling indentation, `bash -n` as a format check, editor-specific formatting | `shfmt` enforces consistent formatting (indentation, line breaks, spacing). Pairs with `shellcheck` — `shfmt` for format, `shellcheck` for semantics. Not a test runner |
-| container | Ad-hoc package execution (inside a container) | **`bunx <pkg>`** | `npx`, `pnpm dlx`, `pnpm exec`, `yarn dlx` | Containers use bun as their runtime — never install pnpm in a container. Applies to Dockerfiles, container entrypoint scripts, and any script that runs inside a container image |
+| container | Ad-hoc package execution (inside a container) | **`bunx <pkg>`** | `npx`, `pnpm dlx`, `pnpm exec`, `yarn dlx` | Containers use bun as their runtime — do not install pnpm merely for ad-hoc execution. Applies to Dockerfiles, container entrypoint scripts, and any script that runs inside a container image. Build-time dependency installation is a separate axis and may use pnpm in Node/Nx builder images when workspace/catalog fidelity requires it |
 | container | Container system packages | **Container's native package manager** (`apk` on Alpine, `apt-get` on Debian slim) or **bare container** (`scratch`/`distroless`) for static binaries | Installing system packages via npm/pip/cargo at runtime; baking dev toolchains into runtime images | Dev toolchains (`build-base`, gcc, make) belong in the builder stage only |
 | container | Container runtime tooling | **Docker** — OrbStack on x86_64 Darwin, Docker Desktop on Windows, `dockerd` on Linux; platform-native on aarch64 Darwin | podman, colima | — |
 | container | Container orchestration (local dev) | **k3s** | kind, minikube, microk8s, full k8s | — |

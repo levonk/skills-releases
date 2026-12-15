@@ -1925,9 +1925,9 @@ When the tool is not found by any of the above methods, the script tries to
 install it via available package managers — searching the repo first before
 attempting install:
 
-- **uv → pip** (special case for `tool == uv`): ensures uv is recorded in
-  devbox.json and falls back to pip/pip3/python3 -m pip for Python package
-  operations.
+- **uv special case** (`tool == uv`): ensures uv is recorded in devbox.json,
+  then continues to nix/manual resolution. The resolver never falls back to
+  pip — Python package operations use uv only.
 - **nix**: if nix is available, searches nixpkgs for `<tool>` (via
   `nix eval nixpkgs#<tool>.meta.mainProgram`). If a package exists, installs
   it via `nix profile install` and rechecks PATH.
@@ -1992,8 +1992,9 @@ flowchart TD
     RepoRootFound -- "yes" --> FoundRepoRoot["FOUND: path"]
     RepoRootFound -- "no" --> FallbackStart
     FallbackStart --> UvSpecial{"4a. tool == uv?"}
-    UvSpecial -- "yes" --> PipFallback["FALLBACK: pip<br/>(ensure_devbox_package + pip)"]
-    UvSpecial -- "no" --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "yes" --> UvDevbox["ensure_devbox_package(uv)<br/>never fall back to pip"]
+    UvDevbox --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "no" --> NixFallback
     NixFallback -- "found + installed" --> NixRecheck["recheck PATH"]
     NixRecheck --> NixFound{"found?"}
     NixFound -- "yes" --> FoundNix["FOUND: path"]
@@ -2019,8 +2020,8 @@ flowchart TD
   "wrapper": "",
   "script": "uv run --script",
   "package": "uvx",
-  "fallback": "pip install + python3",
-  "fallback_runner": "python3",
+  "fallback": "",
+  "fallback_runner": "",
   "recommendation": ""
 }
 ```
@@ -2031,7 +2032,7 @@ flowchart TD
 | `binary_status` | `found` (use `binary_path`), `wrapper` (use `wrapper`), `not_found` (use `fallback`/`recommendation`) |
 | `script` | The runner for inline-metadata scripts (PEP 723). Empty for ecosystems without an equivalent. |
 | `package` | The runner for ad-hoc package execution (`uvx`, `pnpm dlx`, `bunx`, `cargo binstall -y`, `go install`) |
-| `fallback` | The fallback approach when the binary is not found (e.g. `pip install + python3`). Empty if no fallback exists. |
+| `fallback` | The fallback approach when the binary is not found. Empty if no fallback exists; Python has no pip fallback because Python package operations use uv only. |
 | `fallback_runner` | The command to use for the fallback. Empty if no fallback exists. |
 | `recommendation` | When `binary_status` is `not_found`: either "add to devbox.json", "use fallback", or "install manually". Empty otherwise. |
 
@@ -2039,7 +2040,7 @@ Ecosystem mapping:
 
 | Ecosystem | Binary | Script runner | Package runner | Fallback |
 |-----------|--------|---------------|----------------|----------|
-| `python` | `uv` | `uv run --script` | `uvx` | `pip install + python3` |
+| `python` | `uv` | `uv run --script` | `uvx` | none — install/provision `uv` |
 | `node` (host) | `pnpm` | — | `pnpm dlx` | none (install pnpm) |
 | `node` (container) | `bun` | — | `bunx` | none |
 | `rust` | `cargo` | — | `cargo binstall -y` | `cargo install` |
@@ -3434,9 +3435,9 @@ When the tool is not found by any of the above methods, the script tries to
 install it via available package managers — searching the repo first before
 attempting install:
 
-- **uv → pip** (special case for `tool == uv`): ensures uv is recorded in
-  devbox.json and falls back to pip/pip3/python3 -m pip for Python package
-  operations.
+- **uv special case** (`tool == uv`): ensures uv is recorded in devbox.json,
+  then continues to nix/manual resolution. The resolver never falls back to
+  pip — Python package operations use uv only.
 - **nix**: if nix is available, searches nixpkgs for `<tool>` (via
   `nix eval nixpkgs#<tool>.meta.mainProgram`). If a package exists, installs
   it via `nix profile install` and rechecks PATH.
@@ -3501,8 +3502,9 @@ flowchart TD
     RepoRootFound -- "yes" --> FoundRepoRoot["FOUND: path"]
     RepoRootFound -- "no" --> FallbackStart
     FallbackStart --> UvSpecial{"4a. tool == uv?"}
-    UvSpecial -- "yes" --> PipFallback["FALLBACK: pip<br/>(ensure_devbox_package + pip)"]
-    UvSpecial -- "no" --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "yes" --> UvDevbox["ensure_devbox_package(uv)<br/>never fall back to pip"]
+    UvDevbox --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "no" --> NixFallback
     NixFallback -- "found + installed" --> NixRecheck["recheck PATH"]
     NixRecheck --> NixFound{"found?"}
     NixFound -- "yes" --> FoundNix["FOUND: path"]
@@ -3528,8 +3530,8 @@ flowchart TD
   "wrapper": "",
   "script": "uv run --script",
   "package": "uvx",
-  "fallback": "pip install + python3",
-  "fallback_runner": "python3",
+  "fallback": "",
+  "fallback_runner": "",
   "recommendation": ""
 }
 ```
@@ -3540,7 +3542,7 @@ flowchart TD
 | `binary_status` | `found` (use `binary_path`), `wrapper` (use `wrapper`), `not_found` (use `fallback`/`recommendation`) |
 | `script` | The runner for inline-metadata scripts (PEP 723). Empty for ecosystems without an equivalent. |
 | `package` | The runner for ad-hoc package execution (`uvx`, `pnpm dlx`, `bunx`, `cargo binstall -y`, `go install`) |
-| `fallback` | The fallback approach when the binary is not found (e.g. `pip install + python3`). Empty if no fallback exists. |
+| `fallback` | The fallback approach when the binary is not found. Empty if no fallback exists; Python has no pip fallback because Python package operations use uv only. |
 | `fallback_runner` | The command to use for the fallback. Empty if no fallback exists. |
 | `recommendation` | When `binary_status` is `not_found`: either "add to devbox.json", "use fallback", or "install manually". Empty otherwise. |
 
@@ -3548,7 +3550,7 @@ Ecosystem mapping:
 
 | Ecosystem | Binary | Script runner | Package runner | Fallback |
 |-----------|--------|---------------|----------------|----------|
-| `python` | `uv` | `uv run --script` | `uvx` | `pip install + python3` |
+| `python` | `uv` | `uv run --script` | `uvx` | none — install/provision `uv` |
 | `node` (host) | `pnpm` | — | `pnpm dlx` | none (install pnpm) |
 | `node` (container) | `bun` | — | `bunx` | none |
 | `rust` | `cargo` | — | `cargo binstall -y` | `cargo install` |
@@ -3655,7 +3657,7 @@ The `#!/usr/bin/env -S uv run --script` shebang makes the script directly execut
 4. **Devbox + rtk detection** — keep the existing detection wrappers (see `references/script-execution-standards.md`). The PEP 723 header is additive; it does not replace devbox/rtk patterns.
 5. **Quiet by default, `--verbose` / `--dry-run`** — follow the script output contract from `references/anatomy.md`.
 6. **Type hints + `if __name__ == "__main__":`** — keep the `main()` entry point so the script is importable for testing.
-7. **No inline `pip install` / `subprocess` env mutation** — `uv run` handles environment provisioning; scripts should not modify their own environment.
+7. **No inline `pip install` / `subprocess` env mutation** — `uv run` handles environment provisioning; scripts should not modify their own environment. When a pip-compatible environment mutation is genuinely required outside the script, first create/reuse the project virtualenv with `uv venv --allow-existing .venv`, then use `uv pip install <pkg>` / `uv pip uninstall <pkg>`; never bare `pip`.
 8. **Modern type hint syntax (PEP 604/585)** — use built-in generics (`list[str]`, `dict[str, int]`) and union syntax (`X | Y`, `X | None`). Never import `List`, `Dict`, `Union`, `Optional` from `typing`. Use `type` statement (PEP 695) for aliases on Python 3.12+.
 9. **`pathlib.Path` over `os.path`** — use `Path` for all filesystem paths: `Path("foo") / "bar"`, `path.exists()`, `path.read_text()`. Reserve `os` for `os.environ` and `os.path.isfile` in detection guards.
 10. **Specific exceptions, no bare `except:`** — catch concrete exception types (`except FileNotFoundError`, `except json.JSONDecodeError`). Use `except Exception` only at top-level boundaries with `logging.exception()` or `sys.exit(1)`. Never swallow errors silently.

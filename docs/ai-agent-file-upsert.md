@@ -3,7 +3,7 @@
 
 # Skills: the script is materialized into scripts/cli-tool-discovery.sh at build time
 
-> Category: **ai** · Status: ready · Version: 3.1.0
+> Category: **ai** · Status: ready · Version: 3.1.1
 
 Generate or update hierarchical AGENTS.md documentation for AI agents working in codebases. Context-aware — detects and follows the project's existing convention (AGENTS.md, CLAUDE.md, AGENT.md, or combinations via referral/symlink). When updating existing docs, runs delta analysis (git changes since last update) via a script + subagent to extract positive findings, anti-patterns, and improvement candidates. Use when onboarding an AI agent to an existing codebase (Brownfield) to establish context and conventions, or when updating existing agent documentation after significant repo changes. Triggers on requests like "create AGENTS.md", "create CLAUDE.md", "generate agent documentation", "update AGENTS.md", "help AI understand this codebase", or "set up agent guidance for this repo". Do NOT trigger on README generation (use readme-upsert), general coding questions, or skill creation (use ai-upsert).
 
@@ -13,7 +13,7 @@ Generate or update hierarchical AGENTS.md documentation for AI agents working in
 |-------|-------|
 | Name | `agent-file-upsert` |
 | Category | `ai` |
-| Version | `3.1.0` |
+| Version | `3.1.1` |
 | Status | `ready` |
 | Owner | https://github.com/levonk |
 
@@ -40,4 +40,4 @@ Generate or update hierarchical AGENTS.md documentation for AI agents working in
 
 - **Full skill**: [`skills/ai/agent-file-upsert/SKILL.md`](skills/ai/agent-file-upsert/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T17:00:32Z
+- **Generated**: 2026-12-15T22:55:39Z

@@ -282,7 +282,7 @@ ssh -T git@github.com
 #### Issue: "git-filter-repo not found"
 **Solution:**
 ```bash
-pip install git-filter-repo
+uv tool install git-filter-repo
 # or
 brew install git-filter-repo
 ```

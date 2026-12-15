@@ -1557,7 +1557,7 @@ The `#!/usr/bin/env -S uv run --script` shebang makes the script directly execut
 4. **Devbox + rtk detection** — keep the existing detection wrappers (see `references/script-execution-standards.md`). The PEP 723 header is additive; it does not replace devbox/rtk patterns.
 5. **Quiet by default, `--verbose` / `--dry-run`** — follow the script output contract from `references/anatomy.md`.
 6. **Type hints + `if __name__ == "__main__":`** — keep the `main()` entry point so the script is importable for testing.
-7. **No inline `pip install` / `subprocess` env mutation** — `uv run` handles environment provisioning; scripts should not modify their own environment.
+7. **No inline `pip install` / `subprocess` env mutation** — `uv run` handles environment provisioning; scripts should not modify their own environment. When a pip-compatible environment mutation is genuinely required outside the script, first create/reuse the project virtualenv with `uv venv --allow-existing .venv`, then use `uv pip install <pkg>` / `uv pip uninstall <pkg>`; never bare `pip`.
 8. **Modern type hint syntax (PEP 604/585)** — use built-in generics (`list[str]`, `dict[str, int]`) and union syntax (`X | Y`, `X | None`). Never import `List`, `Dict`, `Union`, `Optional` from `typing`. Use `type` statement (PEP 695) for aliases on Python 3.12+.
 9. **`pathlib.Path` over `os.path`** — use `Path` for all filesystem paths: `Path("foo") / "bar"`, `path.exists()`, `path.read_text()`. Reserve `os` for `os.environ` and `os.path.isfile` in detection guards.
 10. **Specific exceptions, no bare `except:`** — catch concrete exception types (`except FileNotFoundError`, `except json.JSONDecodeError`). Use `except Exception` only at top-level boundaries with `logging.exception()` or `sys.exit(1)`. Never swallow errors silently.
@@ -2429,7 +2429,7 @@ The script above catches structural conflicts (broken links, duplicated text, wr
 
 - **Project description**: What the project does and who it's for — same across README.md, root AGENTS.md, and any docs/ overview
 - **Tech stack**: Package managers, languages, frameworks, runtime versions, build tools listed in README must match what's actually in config files (`devbox.json`, `package.json`, `Cargo.toml`, etc.) and what the code actually uses
-- **Commands**: Every command referenced in README (`just build`, `npm test`, `cargo run`, etc.) must actually exist in the Justfile/Makefile/package.json scripts — no phantom commands
+- **Commands**: Every command referenced in README (`just build`, `pnpm test`, `cargo run`, etc.) must actually exist in the Justfile/Makefile/package.json scripts — no phantom commands
 - **Directory structure**: Every directory named in README's Project Structure section must exist on disk; directories that exist but aren't mentioned should be evaluated for inclusion
 - **Port numbers, URLs, config paths**: Any concrete value mentioned in README must match what the code actually uses (check config files, source constants, `.env.example`)
 - **Dependencies and requirements**: Runtime versions, required tools, minimum versions stated in README must match what config files pin and what the code requires

@@ -13,20 +13,38 @@ and noisy on large repos).
 | `npx <pkg>` | `pnpm dlx <pkg>` | Default on host and in any pnpm workspace. |
 | `npm exec <cmd>` | `pnpm exec <cmd>` | For binaries already installed in the workspace. |
 | `npm run <script>` | `pnpm <script>` | Or `pnpm run <script>` if ambiguous. |
-| `npm install` | `pnpm install` | |
+| `npm install <pkg>` | `pnpm add <pkg>` | `npm install` with a package argument mutates dependencies; the pnpm equivalent is `pnpm add`, not bare `pnpm install`. |
+| `npm install --save-dev <pkg>` / `npm install -D <pkg>` | `pnpm add -D <pkg>` | |
+| `npm uninstall <pkg>` | `pnpm remove <pkg>` | |
+| `npm install` (no package argument) | `pnpm install` | Install locked workspace dependencies. |
 | `npm ci` | `pnpm install --frozen-lockfile` | |
 | `yarn dlx <pkg>` | `pnpm dlx <pkg>` | |
 | `yarn <script>` | `pnpm <script>` | |
 | `bunx <pkg>` (on host) | `pnpm dlx <pkg>` | `bunx` is container-only. |
 | `bun x <pkg>` (on host) | `pnpm dlx <pkg>` | |
 
+Do not carry npm's `--` argument separator into pnpm script calls. pnpm passes
+a literal `--` through to the script; write `pnpm test --run`, not
+`pnpm test -- --run`.
+
 ## Package runners (inside a Docker container)
 
 | Disallowed / Wrong | Sanctioned | Notes |
 |---|---|---|
-| `pnpm dlx <pkg>` (in container) | `bunx <pkg>` | Never install pnpm in a container. |
+| `pnpm dlx <pkg>` (in container) | `bunx <pkg>` | Do not install pnpm merely for ad-hoc execution in a container. Build-time dependency installation is a separate axis and may use pnpm when workspace/catalog fidelity requires it. |
 | `npx <pkg>` (in container) | `bunx <pkg>` | |
 | `npm install` (in container) | `bun install` | If the container uses bun. |
+
+## Python package and script execution
+
+| Disallowed / Wrong | Sanctioned | Notes |
+|---|---|---|
+| `pip install <pkg>` | `uv venv --allow-existing .venv && uv pip install <pkg>` | Pip-compatible virtualenv mutation uses uv; create/reuse the project venv first. Do not invoke bare pip. In uv-managed application projects, use `uv sync`/`uv add` instead. |
+| `python -m pip install <pkg>` | `uv venv --allow-existing .venv && uv pip install <pkg>` | |
+| `pip uninstall <pkg>` | `uv pip uninstall <pkg>` | Assumes the same uv-managed virtualenv. |
+| `pipx run <pkg>` | `uvx <pkg>` | Ad-hoc Python package execution. |
+| `pip install <deps> && python3 <script>` | `uv run --script <script>` | PEP 723 dependencies belong in the script metadata. |
+| editing only the environment in a uv-managed project | `uv add <pkg>` / `uv remove <pkg>` / `uv sync` | Keep `pyproject.toml` and the lockfile authoritative. |
 
 ## Search and file tools
 

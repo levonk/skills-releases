@@ -71,7 +71,7 @@ health issues.
 
 1. For each repo that was flagged in Phase 1 (dirty, errors, or
    unpulled), run a quick health check:
-   - Check if tests pass: look for `just test`, `make test`, `npm test`,
+   - Check if tests pass: look for `just test`, `make test`, `pnpm test`,
      etc. Use `cli-tool-discovery.sh` to find the right command.
    - Check for dependency drift: `devbox update --dry-run` or equivalent.
    - Check for submodule drift: `just check-submodule-drift` (if
@@ -316,7 +316,7 @@ their hardware.
 
 ### Prerequisite
 
-gnhf must be installed (`npm install -g gnhf` or built from source). If
+gnhf must be installed (`pnpm add -g gnhf` or built from source). If
 gnhf is not available, **do not fall back to cloud services** — note the
 candidates as "identified but not launched (gnhf unavailable)" and let
 the user launch them manually in the morning.

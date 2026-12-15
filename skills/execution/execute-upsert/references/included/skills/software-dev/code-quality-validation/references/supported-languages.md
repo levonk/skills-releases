@@ -3,8 +3,8 @@
 ## JavaScript/TypeScript
 - **Linting**: ESLint with configurable rules
 - **Formatting**: Prettier with consistent style
-- **Testing**: Jest, Vitest, Mocha, or npm test
-- **Security**: npm audit, dependency checks
+- **Testing**: Jest, Vitest, Mocha, or `pnpm test`
+- **Security**: `pnpm audit`, dependency checks
 
 ## Rust
 - **Linting**: Clippy with comprehensive checks

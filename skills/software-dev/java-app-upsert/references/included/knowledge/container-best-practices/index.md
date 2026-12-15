@@ -22,7 +22,7 @@ occurred in real Dockerfiles and the practice that prevents it.
 * [Container Runtime Hardening](container-runtime-hardening.md) - Non-root, read-only, cap-drop ALL, no-new-privileges; layer resource limits, seccomp, and MAC on top; docker.sock prohibition, TCP daemon TLS, image scanning, implementation checklist
 * [Registry Cache Strategy](registry-cache-strategy.md) - Export and import BuildKit layer cache to a registry, local volume, or GHA cache so CI reuses layers across runs
 * [BuildKit Secret Mounts](buildkit-secrets.md) - Use --mount=type=secret and --mount=type=ssh so credentials never bake into image layers or appear in docker history
-* [Node.js in Containers](nodejs-in-containers.md) - npm ci --omit=dev, NODE_ENV=production, non-root ownership, dumb-init signal handling, multi-stage builds
+* [Node.js in Containers](nodejs-in-containers.md) - frozen pnpm production installs, NODE_ENV=production, non-root ownership, dumb-init signal handling, multi-stage builds
 * [Dockerfile Best Practices](dockerfile-best-practices.md) - Package manager cleanup (apt vs apk), user creation (groupadd vs addgroup), multi-stage builds, healthchecks
 * [Container Runtime Essentials](container-runtime-essentials.md) - Build strategy decision tree (pre-built vs Dockerfile vs Nix), multi-arch mandates, QEMU avoidance, sidecar usage, entrypoint/healthcheck naming, base image by use case, --push requirement
 * [Nx Monorepo Docker Patterns](nx-monorepo-docker-patterns.md) - Two-layer base image (node-base + deps-base), Nx-affected Docker builds, dual cache (Nx + BuildKit), pnpm-vs-bun-in-containers tradeoff with pnpm-sidecar, @nx/docker plugin, custom hash-based executors, dev-time docker-compose

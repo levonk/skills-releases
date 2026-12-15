@@ -1,5 +1,27 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Update**: Expanded [pnpm-nx-monorepo.md](pnpm-nx-monorepo.md) with an
+  exact pnpm command matrix: `pnpm add` / `pnpm add -D` / `pnpm remove` for
+  dependency mutation, `pnpm install` for locked workspace installation,
+  and `pnpm <script>` for package scripts. The page already
+  prohibited `npx`/`bunx`/`yarn dlx`; it now also explicitly prohibits
+  npm-shaped dependency and script commands inside pnpm workspaces and
+  requires translation of upstream npm documentation before copying it.
+* **Update**: Cross-linked the new
+  [dev-environment package-manager command discipline](https://github.com/levonk/skills-releases/blob/main/knowledge/dev-environment-practices/package-manager-command-discipline.md)
+  concept and updated [index.md](index.md) and [overview.md.tmpl](overview.md.tmpl).
+* **Update**: Corrected [linter-zero-tolerance.md](linter-zero-tolerance.md)
+  so the recommended `validate` script uses `pnpm lint` / `pnpm type-check` /
+  `pnpm test` directly. The conversion also drops npm's `--` argument
+  separator because pnpm passes a literal `--` through to scripts.
+* **Update**: Scoped the container exception in
+  [pnpm-nx-monorepo.md](pnpm-nx-monorepo.md) to ad-hoc package execution.
+  `bunx` remains the container ad-hoc runner, while build-time dependency
+  installation may use pnpm in Node/Nx builder images when workspace/catalog
+  fidelity requires it.
+
 ## 2026-08-04
 
 * **Update**: Rewrote the Next.js/Turbopack section of

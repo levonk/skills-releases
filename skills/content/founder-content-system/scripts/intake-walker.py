@@ -18,7 +18,7 @@ Usage:
   uv run --script intake-walker.py [--client-dir <path>] [--json]
   uv run --script intake-walker.py --help
 
-  # pip fallback when uv is not available (script has no external deps):
+  # plain-python compatibility when uv is not available (no external deps):
   python3 intake-walker.py [--client-dir <path>] [--json]
 
 Without --client-dir, prints the full checklist with every item marked

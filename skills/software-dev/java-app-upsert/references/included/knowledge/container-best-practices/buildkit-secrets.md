@@ -56,16 +56,18 @@ instruction as a tmpfs file under `/run/secrets/`, consumed by the process,
 and discarded before the layer is committed. The secret never appears in the
 layer diff, the image history, or the build cache key.
 
-### Dockerfile — file-based secret (npm/pip registry auth)
+### Dockerfile — file-based secret (pnpm/uv registry auth)
 
 ```dockerfile
 # syntax=docker/dockerfile:1
 FROM node:22-slim
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-# .npmrc is mounted from the host, used, then gone — not in the layer
-RUN --mount=type=secret,id=npm,target=/root/.npmrc npm ci
+COPY package.json pnpm-lock.yaml ./
+# .npmrc is mounted from the host, used, then gone — not in the layer.
+# pnpm reads the same registry-auth configuration format.
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
+RUN --mount=type=secret,id=npm,target=/root/.npmrc pnpm install --frozen-lockfile
 
 COPY . .
 CMD ["node", "index.js"]
@@ -76,8 +78,9 @@ CMD ["node", "index.js"]
 ```dockerfile
 # syntax=docker/dockerfile:1
 FROM python:3-slim
+COPY --from=ghcr.io/astral-sh/uv:0.11.25 /uv /uvx /bin/
 RUN --mount=type=secret,id=pypi-token,env=POETRY_HTTP_BASIC_PYPI_PASSWORD,required=true \
-    pip install --index-url https://__token__:${POETRY_HTTP_BASIC_PYPI_PASSWORD}@pypi.org/simple/ -r requirements.txt
+    uv pip install --system --index-url https://__token__:${POETRY_HTTP_BASIC_PYPI_PASSWORD}@pypi.org/simple/ -r requirements.txt
 ```
 
 ### Build command
@@ -91,7 +94,7 @@ RUN --mount=type=secret,id=pypi-token,env=POETRY_HTTP_BASIC_PYPI_PASSWORD,requir
 
 ### SSH agent forwarding for private git deps
 
-For `go get`, `npm install` from `git+ssh://`, or `pip install` from a private
+For `go get`, `pnpm install` from `git+ssh://`, or `uv pip install` from a private
 GitHub repo, forward the SSH agent instead of copying a key:
 
 ```dockerfile

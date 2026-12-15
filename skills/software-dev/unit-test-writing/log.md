@@ -1,5 +1,18 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Update**: Strengthened anti-tautological test guidance into an explicit
+  Oracle Falsifiability practice. The instructions now require independent
+  expected values, prohibit self-comparisons, implementation-mirrored
+  expectations, mock theater, and unreviewed snapshots, require negative
+  controls for absence assertions where feasible, and add mutation-sensitivity
+  checks. Expanded the tautological-assertions anti-pattern reference with
+  mock/reimplementation examples and fixes. Updated the task list and
+  Definition of Done so a test is incomplete until its oracle can fail when
+  behavior is wrong.
+* **Version**: Bumped from 1.0.0 to 1.1.0.
+
 ## 2026-07-18
 
 * **Initialization**: Created the `unit-test-writing` skill from the

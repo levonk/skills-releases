@@ -208,7 +208,7 @@ is a checkbox — do not skip any.
   described in the handoff (not just marked done — the actual output is
   correct)
 - [ ] **[script]** Project-specific validation passes (e.g. `just test`,
-  `npm test`, `cargo test` — whichever applies)
+  `pnpm test`, `cargo test` — whichever applies)
 
 ### Not Done (common false-completion signals)
 
@@ -441,7 +441,7 @@ is a checkbox — do not skip any.
 - [ ] **[manual]** Each completed task's deliverable matches what was
   described in the handoff
 - [ ] **[script]** Project-specific validation passes (e.g. `just test`,
-  `npm test`, `cargo test` — whichever applies)
+  `pnpm test`, `cargo test` — whichever applies)
 
 ### Not Done (common false-completion signals)
 

@@ -125,7 +125,7 @@ interface User { status: string; statusEnum?: 'active' | 'inactive' }
 
 ### Dependencies
 
-- **Vulnerability scan** — run `npm audit`, `pip-audit`, `cargo audit`, or the
+- **Vulnerability scan** — run `pnpm audit`, `uvx pip-audit`, `cargo audit`, or the
   project's SCA tool on new dependencies.
 - **License compatibility** — verify the dependency license is compatible with
   the project (e.g., GPL in a permissively licensed project is a problem).

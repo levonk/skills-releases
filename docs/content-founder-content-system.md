@@ -3,7 +3,7 @@
 
 # Skills: the script is materialized into scripts/cli-tool-discovery.sh at build time
 
-> Category: **content** · Status:  · Version: 1.0.0
+> Category: **content** · Status:  · Version: 1.0.1
 
 Set up and operate a complete founder content system for a single founder or executive — research and fact layer, voice corpus, rules and ban lists, a gated multi-platform drafting pipeline (X, LinkedIn, Instagram, TikTok, YouTube, Facebook, blog), a day-of reactive track, and a feedback ledger that compounds every correction. Walks the user through collecting any missing inputs (recorded insight call, social handles, reference links, published research, internal docs) before any drafting begins — every input is optional, but every gap is named. Use when onboarding a founder/executive for ghostwritten social content, when asked to 'set up the founder content system for <client>', 'onboard <founder> for LinkedIn/X posts', 'draft a batch of founder posts', 'review a founder content batch', or 'set up the ghostwriting system'. Do NOT trigger on general copywriting, brand marketing campaigns, company-account launch content, paid ad creative, one-off single posts with no system, or non-founder personal blogging.
 
@@ -13,7 +13,7 @@ Set up and operate a complete founder content system for a single founder or exe
 |-------|-------|
 | Name | `founder-content-system` |
 | Category | `content` |
-| Version | `1.0.0` |
+| Version | `1.0.1` |
 | Status | `` |
 | Owner |  |
 
@@ -29,4 +29,4 @@ Set up and operate a complete founder content system for a single founder or exe
 
 - **Full skill**: [`skills/content/founder-content-system/SKILL.md`](skills/content/founder-content-system/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T17:00:32Z
+- **Generated**: 2026-12-15T22:55:39Z

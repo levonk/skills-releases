@@ -1,5 +1,23 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Add**: [package-manager-command-discipline.md](package-manager-command-discipline.md) —
+  exact command matrix for package operations in this project family: Node
+  uses `pnpm add` / `pnpm remove` / `pnpm install` / `pnpm <script>` / `pnpm exec`
+  / `pnpm dlx` rather than npm/npx-shaped commands; Python uses `uv pip
+  install` / `uv pip uninstall`, `uv run --script`, `uvx`, and `uv sync`
+  rather than bare pip mutations. Covers translation of upstream docs,
+  resolver ownership, workspace execution, exceptions, and agent rules.
+  Grounded against the official pnpm and uv documentation on 2026-12-13.
+* **Update**: Updated [index.md](index.md) and [overview.md.tmpl](overview.md.tmpl)
+  with the new concept.
+* **Update**: Aligned the shared `cli-tool-discovery` contract with the
+  command matrix: Python runner resolution no longer treats pip as a fallback
+  for missing `uv`. It records `uv` in devbox.json when applicable, uses
+  devbox/nix/manual toolchain remediation, and reports the canonical tool as
+  missing rather than mutating Python environments through pip.
+
 ## 2026-10-13
 
 * **Update**: Expanded [shell-scripting-best-practices.md](shell-scripting-best-practices.md)

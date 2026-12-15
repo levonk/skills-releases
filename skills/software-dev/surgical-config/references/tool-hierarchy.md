@@ -46,9 +46,9 @@
 | **yq-go** | Primary semantic parser (preserves comments) | `go install github.com/mikefarah/yq/v4@latest` |
 | **jq** | JSON fallback processor | `brew install jq` or `sudo apt install jq` |
 | **comby** | Structural code rewriter | `cargo install comby` |
-| **ast-grep** | AST-based code transformations | `npm install -g ast-grep` |
+| **ast-grep** | AST-based code transformations | `pnpm add -g @ast-grep/cli` |
 | **sd** | Modern sed replacement | `cargo install sd` |
-| **jinja2-cli** | Template processor | `pip install jinja2-cli` |
+| **jinja2-cli** | Template processor | `uv tool install jinja2-cli` |
 | **quilt** | Patch management | `sudo apt install quilt` |
 | **guilt** | Git-based patch management | `brew install guilt` |
 

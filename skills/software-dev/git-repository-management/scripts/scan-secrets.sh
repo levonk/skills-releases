@@ -80,7 +80,7 @@ fi
 GIT_SECRETS_CMD=()
 
 # Fast path 1: inside a devbox shell — devbox binaries are on PATH
-if [[ -n "${DEVBOX_SHELL:-}${IN_DEVBOX_SHELL:-}" ]]; then
+if [[ -n "${DEVBOX_SHELL:-}${IN_DEVBOX_SHELL:-}${DEVBOX_SHELL_ENABLED:-}" ]]; then
 	if git secrets --list >/dev/null 2>&1; then
 		GIT_SECRETS_CMD=(git secrets)
 	fi

@@ -125,7 +125,7 @@ Supported by: Chrome 133 (Feb 2025), Edge 133 (Feb 2025), Firefox 135 (Feb 2025)
 Load `webauthn-polyfills` so `PublicKeyCredential.getClientCapabilities()` is available whenever `PublicKeyCredential` is supported:
 
 ```js
-// With a bundler (`npm install webauthn-polyfills`):
+// With a bundler (`pnpm add webauthn-polyfills`):
 import 'webauthn-polyfills';
 ```
 
@@ -148,7 +148,7 @@ Supported by: Chrome 129 (Sep 2024), Edge 129 (Sep 2024), Firefox 119 (Oct 2023)
 Load `webauthn-polyfills` so `PublicKeyCredential.parseCreationOptionsFromJSON()` and `PublicKeyCredential.prototype.toJSON()` are available whenever `PublicKeyCredential` is supported:
 
 ```js
-// With a bundler (`npm install webauthn-polyfills`):
+// With a bundler (`pnpm add webauthn-polyfills`):
 import 'webauthn-polyfills';
 ```
 

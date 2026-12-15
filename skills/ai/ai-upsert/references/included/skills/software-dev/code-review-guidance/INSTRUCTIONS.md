@@ -1542,8 +1542,11 @@ author knows the review was intentional.
 - **Observability** — are we missing critical O11y or logging on backend changes?
   Are we missing any important metrics?
 - **Testing** — did we add quality tests? Prefer fewer high-quality tests and
-  prefer integration tests for user flows. Validate generated scripts against
-  the bundled standards:
+  prefer integration tests for user flows. Every test must have a meaningful,
+  independent oracle: reject tautological assertions, expected values copied
+  from the implementation, mock-configured values asserted back, unreviewed
+  snapshots, and absence checks without a negative control. Validate generated
+  scripts against the bundled standards:
   - **Shell scripts** (`*.sh`): check against
     `dev-environment-practices/shell-scripting-best-practices.md` — strict
     mode (`set -euo pipefail`), PATH guards, `command -v` checks, quoting,
@@ -1803,6 +1806,11 @@ below. Items marked **[script]** are deterministically verified by a script
 - [ ] **[manual]** Every applicable checklist category was reviewed: Infrastructure/Build/Deployment, Schemas & Data, Integrations, Security, Performance, Accessibility, Cross-Cutting Concerns (Review Checklist)
 - [ ] **[manual]** Categories that were out of scope were explicitly skipped with a stated reason — not silently omitted (Review Checklist)
 - [ ] **[manual]** Each finding has a file/line reference so the author can locate it (Review Process Workflow Step 4)
+
+### Test Oracle Quality
+
+- [ ] **[manual]** New or changed tests have independent oracles — no tautological assertions, implementation-mirrored expectations, mock theater, or unreviewed snapshot truth (Cross-Cutting Concerns / Testing)
+- [ ] **[manual]** Regression tests fail against the pre-fix behavior and pass against the fixed behavior, or the review explicitly notes why that proof is unavailable (Cross-Cutting Concerns / Testing)
 
 ### Security Depth
 

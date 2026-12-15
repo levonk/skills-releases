@@ -378,7 +378,7 @@ export function createInventoryTool(inventoryManager) {
 
 ## TypeScript Types
 
-In TypeScript projects, **DO NOT** hand-write declarations for `document.modelContext`. Install the official `webmcp-types` package (`npm install --save-dev webmcp-types`) and add it to `tsconfig.json`, since it is not picked up automatically:
+In TypeScript projects, **DO NOT** hand-write declarations for `document.modelContext`. Install the official `webmcp-types` package (`pnpm add -D webmcp-types`) and add it to `tsconfig.json`, since it is not picked up automatically:
 
 ```jsonc
 {

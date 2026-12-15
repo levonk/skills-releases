@@ -3,7 +3,7 @@
 
 # Skills: the script is materialized into scripts/cli-tool-discovery.sh at build time
 
-> Category: **software-dev** · Status:  · Version: 1.0.0
+> Category: **software-dev** · Status:  · Version: 1.0.1
 
 Create, audit, and improve CI/CD pipelines with incremental builds, pre-built CI images, security scans, guardrails, versioning, provenance, and deployment validation. CI-provider-agnostic (GitHub Actions default, also GitLab CI, Jenkins, CircleCI, Buildkite, Azure Pipelines). Use when setting up CI/CD from scratch, optimizing slow CI, adding security gates, implementing filtered/incremental builds, publishing pre-built CI container images, adding provenance/SBOM to builds, improving git tagging/versioning hygiene, or aligning devbox/Justfile/CI/deployment tooling versions. Do NOT trigger on general DevOps questions, Kubernetes manifest authoring, Dockerfile writing (use container-image-build), or Ansible playbook writing (use container-service-deploy) — this skill is for the CI/CD pipeline itself, not the things the pipeline deploys.
 
@@ -13,7 +13,7 @@ Create, audit, and improve CI/CD pipelines with incremental builds, pre-built CI
 |-------|-------|
 | Name | `cicd-upsert` |
 | Category | `software-dev` |
-| Version | `1.0.0` |
+| Version | `1.0.1` |
 | Status | `` |
 | Owner |  |
 
@@ -28,4 +28,4 @@ Create, audit, and improve CI/CD pipelines with incremental builds, pre-built CI
 
 - **Full skill**: [`skills/software-dev/cicd-upsert/SKILL.md`](skills/software-dev/cicd-upsert/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T17:00:32Z
+- **Generated**: 2026-12-15T22:55:39Z

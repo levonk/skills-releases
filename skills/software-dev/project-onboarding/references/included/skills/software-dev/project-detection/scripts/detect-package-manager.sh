@@ -9,13 +9,13 @@
 #   1. `packageManager` field in package.json (e.g. "pnpm@9.10.0" → pnpm)
 #   2. Lockfile presence (pnpm-lock.yaml / yarn.lock / bun.lockb / package-lock.json)
 #   3. `engines.npm` / `engines.yarn` / `engines.pnpm` hints in package.json
-#   4. Fallback: npm (always installed with Node)
+#   4. Fallback: pnpm (canonical manager; emit a recommendation if unavailable)
 #
 # Usage:
 #   detect-package-manager.sh [repo-path]            # text: <manager>
 #   detect-package-manager.sh [repo-path] --json     # JSON
 #   detect-package-manager.sh [repo-path] --exec     # print the runner command
-#                                                     # (e.g. "pnpm" or "devbox run -- pnpm")
+#                                                     # for package-manager operations (e.g. "pnpm" or "devbox run -- pnpm")
 #
 # Output (text mode):  pnpm | yarn | npm | bun | deno
 # Output (json mode):  {"manager":"pnpm","source":"...","runner":"...","available":true|false,"recommendation":"..."}
@@ -75,7 +75,10 @@ done
 # --- Walk up from a starting dir looking for a file ---
 walk_up_find() {
 	local start="$1" needle="$2"
-	local dir="$start"
+	local dir
+	# Canonicalize to an absolute path. Without this, `dirname .` remains `.`
+	# forever and relative-path callers spin in an infinite walk-up loop.
+	dir="$(cd "$start" 2>/dev/null && pwd -P)" || return 1
 	while [[ "$dir" != "/" && -n "$dir" ]]; do
 		if [[ -f "$dir/$needle" ]]; then
 			printf '%s\n' "$dir/$needle"
@@ -99,10 +102,11 @@ resolve_repo_root() {
 # Uses --detect-wrapper mode (config file existence + functional probe,
 # not tool-existence check — needed for devbox).
 detect_wrapper() {
+	local repo_path="${1:-$PWD}"
 	local cli_discovery="$SCRIPT_DIR/cli-tool-discovery.sh"
 	[[ -f "$cli_discovery" ]] || return 0
 	local result
-	result="$(bash "$cli_discovery" --detect-wrapper 2>/dev/null || true)"
+	result="$(cd "$repo_path" 2>/dev/null && bash "$cli_discovery" --detect-wrapper 2>/dev/null || true)"
 	case "$result" in
 	"WRAPPER: "*)
 		local prefix="${result#WRAPPER: }"
@@ -144,6 +148,7 @@ source=""
 runner=""
 
 # Find the nearest package.json (walk up from repo_path)
+repo_root=""
 if command -v git >/dev/null 2>&1; then
 	repo_root="$(cd "$repo_path" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null || true)"
 fi
@@ -178,7 +183,7 @@ if [[ -n "$nearest_pkg" ]]; then
 		elif [[ -f "$nearest_dir/yarn.lock" ]]; then
 			manager="yarn"
 			source="lockfile"
-		elif [[ -f "$nearest_dir/bun.lockb" ]]; then
+		elif [[ -f "$nearest_dir/bun.lock" || -f "$nearest_dir/bun.lockb" ]]; then
 			manager="bun"
 			source="lockfile"
 		elif [[ -f "$nearest_dir/deno.json" ]]; then
@@ -216,45 +221,24 @@ if [[ -z "$manager" ]]; then
 	source="fallback"
 fi
 
-# Build the runner by delegating to cli-tool-discovery --runner node.
-# The runner mode is the single source of truth for "how do I invoke an
-# ad-hoc command in ecosystem X?" — it pairs binary resolution with the
-# canonical invocation pattern (pnpm dlx on host, bunx in container) from
-# the tech-stack table. We use the `package` field as the runner since
-# detect-package-manager is about ad-hoc package execution, not scripts.
-#
-# We still emit the `manager` field (pnpm/yarn/bun/deno/npm) separately so
-# callers that need to dispatch `pnpm test` vs `npm test` vs `yarn test`
-# can use `manager` directly — the `runner` field is for ad-hoc execution.
+# Build the runner for package-manager operations (scripts, install, audit).
+# Do not substitute the ad-hoc package execution command (`pnpm dlx`/`bunx`):
+# appending a script name to `pnpm dlx` would execute a remote package rather
+# than the project's script. Callers that specifically need ad-hoc execution
+# should use `cli-tool-discovery.sh --runner node` directly.
 runner=""
-if [[ -f "$SCRIPT_DIR/cli-tool-discovery.sh" ]]; then
-	runner_json="$(bash "$SCRIPT_DIR/cli-tool-discovery.sh" --runner node 2>/dev/null || true)"
-	if [[ -n "$runner_json" ]]; then
-		# Extract the package field. jq if available, else grep.
-		if command -v jq >/dev/null 2>&1; then
-			runner="$(printf '%s' "$runner_json" | jq -r '.package // empty' 2>/dev/null || true)"
-		else
-			runner="$(printf '%s' "$runner_json" | grep -oE '"package"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed -E 's/.*"package"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/')"
-		fi
-	fi
-fi
-
-# Fallback to the old behavior if cli-tool-discovery --runner failed or
-# isn't available: prefix the manager with the detected wrapper.
-if [[ -z "$runner" ]]; then
-	wrapper="$(detect_wrapper || true)"
-	if [[ -n "$wrapper" ]]; then
-		runner="${wrapper} ${manager}"
-	else
-		runner="${manager}"
-	fi
+wrapper="$(detect_wrapper "$repo_path" || true)"
+if [[ -n "$wrapper" ]]; then
+	runner="${wrapper} ${manager}"
+else
+	runner="${manager}"
 fi
 
 # Check availability: is the manager actually runnable?
 # Uses cli-tool-discovery.sh if available, else falls back to command -v.
 manager_available=1
 if [[ -x "$SCRIPT_DIR/cli-tool-discovery.sh" ]]; then
-	avail_result="$("$SCRIPT_DIR/cli-tool-discovery.sh" "$manager" 2>/dev/null || true)"
+	avail_result="$(cd "$repo_path" 2>/dev/null && "$SCRIPT_DIR/cli-tool-discovery.sh" "$manager" 2>/dev/null || true)"
 	case "$avail_result" in
 	"FOUND:"* | "WRAPPER:"*)
 		manager_available=1
@@ -277,16 +261,16 @@ recommendation=""
 if [[ "$manager_available" -eq 0 ]]; then
 	case "$manager" in
 	pnpm)
-		recommendation="pnpm not found — add to devbox.json (run: devbox add pnpm) or install via npm i -g pnpm"
+		recommendation="pnpm not found — add to devbox.json (run: devbox add pnpm) or enable corepack shims"
 		;;
 	yarn)
-		recommendation="yarn not found — install via corepack enable yarn or npm i -g yarn"
+		recommendation="yarn not found — enable corepack shims or provision yarn through the target project toolchain"
 		;;
 	bun)
-		recommendation="bun not found — install via curl -fsSL https://bun.sh/install | bash"
+		recommendation="bun not found — add bun to devbox.json (run: devbox add bun) or use the target project toolchain"
 		;;
 	deno)
-		recommendation="deno not found — install via curl -fsSL https://deno.land/install.sh | sh"
+		recommendation="deno not found — add deno to devbox.json (run: devbox add deno) or use the target project toolchain"
 		;;
 	*)
 		recommendation="${manager} not found — install before running package-manager commands"

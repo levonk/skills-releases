@@ -1366,9 +1366,10 @@ enables fearless refactoring.
 2. **Name the test** using the three-part pattern: `MethodUnderTest_Scenario_ExpectedOutcome`.
 3. **Arrange** — set up the minimal state and inputs.
 4. **Act** — call the unit under test exactly once.
-5. **Assert** — verify the single observable outcome.
+5. **Assert** — verify the single observable outcome against an independent expected value.
 6. **Run** — the test should fail for the right reason before the code exists (TDD), or pass for the right reason after.
-7. **Review against the three pillars** — readable? maintainable? trustworthy? (see below)
+7. **Check the oracle** — if the implementation were wrong in the way this test claims to prevent, would the assertion fail? If not, rewrite or delete the test.
+8. **Review against the three pillars** — readable? maintainable? trustworthy? (see below)
 
 ## The Three Pillars
 
@@ -1378,7 +1379,7 @@ A good unit test satisfies all three:
 |--------|----------|--------------|
 | **Readable** | Can a new team member understand the test in seconds? | Cryptic names, hidden setup, magic values |
 | **Maintainable** | Will the test survive unrelated refactors? | Overspecification, brittle assertions, deep coupling to implementation |
-| **Trustworthy** | Does the test fail when the code is wrong and pass when the code is right? | Tests that always pass, tests that test nothing, tests with the wrong invariant |
+| **Trustworthy** | Does the test fail when the code is wrong and pass when the code is right? | Tests that always pass, tests that test nothing, tests with the wrong invariant, assertions without an independent oracle |
 
 ## AAA Pattern (Arrange-Act-Assert)
 
@@ -1428,6 +1429,34 @@ A good unit test is:
 - **Timely** — written close to (or before) the production code it tests
 - **Single-behavior** — tests one logical outcome of one unit
 - **Deterministic** — no random data, no time-of-day dependencies, no flakiness
+- **Oracle-independent** — the expected result comes from requirements, examples, invariants, reviewed golden output, or an independent reference — not from the implementation under test or a mock configured to repeat it
+
+## Oracle Falsifiability
+
+A test is useful only if it can fail when the behavior is wrong. Before
+accepting a test, check these oracle rules:
+
+1. **Independent expected value** — derive the expectation from requirements,
+   examples, invariants, reviewed golden output, or an independent reference.
+   Do not compute it by reimplementing the production logic.
+2. **No self-comparison** — never assert that a value, constant, or object
+   equals itself.
+3. **No mock theater** — a test that configures a mock to return a value and
+   then asserts that value proves only the mock. Use interaction assertions
+   for the mocked boundary and cover real behavior in an integration test.
+4. **Reviewed snapshots only** — snapshot output is an oracle only after a
+   human or independent process reviews it as correct. Never blindly accept
+   generated output.
+5. **Negative control for absence checks** — if the test asserts that an
+   error, leak, or forbidden state is absent, prove the checker can detect a
+   known-bad case.
+6. **Mutation sensitivity** — when practical, flip a boundary condition or
+   remove a guard and confirm the test fails. If it still passes, the oracle
+   is too weak.
+
+If a test cannot fail when the production behavior is wrong, it is
+tautological. Rewrite it against behavior or delete it; do not keep it for
+coverage.
 
 ## Common Anti-Patterns
 
@@ -1442,6 +1471,7 @@ The big ones:
 - **Shared mutable setup** — leaks state between tests; use fresh fixtures per test
 - **Test logic in production code** — `if (isTest)` branches; dependency injection instead
 - **Sleep-based timing** — flaky and slow; use fake clocks or async polling
+- **Tautological oracles** — constants compared with themselves, assertions that reimplement production logic, mock-configured values asserted back, or unreviewed snapshots
 
 ## Test Doubles: Mocks, Stubs, Fakes
 
@@ -1496,8 +1526,9 @@ starting, `[x]` when verified done, `[!]` if blocked.
 - [ ] Name the test using `MethodUnderTest_Scenario_ExpectedOutcome`
 - [ ] Arrange — set up minimal state and inputs
 - [ ] Act — call the unit under test exactly once
-- [ ] Assert — verify the single observable outcome
+- [ ] Assert — verify the single observable outcome against an independent expected value
 - [ ] Run — confirm the test fails for the right reason (TDD) or passes for the right reason
+- [ ] Check the oracle — confirm the assertion can fail when the behavior is wrong
 - [ ] Review against the three pillars — readable, maintainable, trustworthy
 
 **Mark legend:**
@@ -1533,6 +1564,9 @@ require the agent to check something the scripts cannot verify.
 ### Trustworthiness
 
 - [ ] **[manual]** The test fails when the code is wrong and passes when the code is right — it never passes for the wrong reason (The Three Pillars: Trustworthy)
+- [ ] **[manual]** The expected value is independent of the implementation under test — it comes from requirements, examples, invariants, reviewed golden output, or an independent reference (Oracle Falsifiability)
+- [ ] **[manual]** No tautological oracle — no constant-to-itself assertion, no assertion that reimplements production logic, no mock-configured value asserted back, no unreviewed snapshot accepted as truth (Oracle Falsifiability)
+- [ ] **[manual]** Absence assertions have a negative control or an explained reason one is not feasible (Oracle Falsifiability)
 - [ ] **[manual]** For TDD: the test failed for the right reason before the production code existed (Quick Start: Run)
 - [ ] **[manual]** For regression tests: the test fails against the buggy code and passes against the fix (When to Write Tests: Regression tests)
 
@@ -1557,6 +1591,7 @@ If any of these are true, the run is NOT complete:
 - The test passes but uses shared mutable setup → it may pass in isolation and fail in the full suite (or vice versa); it is not isolated
 - The test asserts on a private method's return value → it couples to implementation; refactoring will break the test even when behavior is correct
 - The test passes for the wrong reason (e.g. the assertion is tautological, or the Act never executes) → it is not trustworthy; it provides no regression protection
+- The expected value is copied from the implementation, generated by the same helper being tested, or produced by an unreviewed snapshot → the oracle is not independent and the green result is not evidence
 - The test uses `sleep(1000)` to wait for a condition → it is flaky and slow; it will fail intermittently in CI
 
 ## Context Declaration

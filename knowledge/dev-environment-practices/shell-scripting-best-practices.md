@@ -36,7 +36,7 @@ Use when: editing or creating shell scripts, CI jobs, or local helpers.
   use `exec` to replace the shell process so signals and exit codes propagate
   correctly:
   ```sh
-  exec npm run dev
+  exec pnpm dev
   ```
 
 ## Command-Substitution and Fallback Traps

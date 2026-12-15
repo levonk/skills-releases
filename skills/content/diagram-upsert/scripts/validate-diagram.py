@@ -53,7 +53,7 @@ from pathlib import Path
 # is available and a devbox.json exists, unless already inside a devbox shell.
 # ---------------------------------------------------------------------------
 def is_devbox_available() -> bool:
-    if os.environ.get("DEVBOX_SHELL") or os.environ.get("IN_DEVBOX_SHELL"):
+    if os.environ.get("DEVBOX_SHELL") or os.environ.get("IN_DEVBOX_SHELL") or os.environ.get("DEVBOX_SHELL_ENABLED"):
         return False
     if not shutil.which("devbox"):
         return False

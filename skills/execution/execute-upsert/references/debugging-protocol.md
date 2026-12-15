@@ -87,7 +87,7 @@ Run the specific failing test in isolation first:
 
 ```bash
 # Use the project's own test runner (discover it via project-detection)
-# Example: pnpm test -- --grep "test name"
+# Example: pnpm test --grep "test name"
 # Example: pytest tests/test_foo.py::test_bar
 # Example: go test -run TestBar ./...
 ```

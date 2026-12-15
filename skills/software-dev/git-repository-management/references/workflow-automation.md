@@ -25,7 +25,7 @@ repos:
     hooks:
       - id: run-tests
         name: Run tests
-        entry: npm test
+        entry: pnpm test
         language: system
         pass_filenames: false
         always_run: true
@@ -114,10 +114,10 @@ jobs:
       - uses: actions/checkout@v3
       
       - name: Run tests
-        run: npm test
+        run: pnpm test
         
       - name: Check code quality
-        run: npm run lint
+        run: pnpm lint
         
       - name: Auto-merge if checks pass
         if: |
@@ -188,8 +188,8 @@ jobs:
       
       - name: Update dependencies
         run: |
-          npm update
-          npm audit fix
+          pnpm update
+          pnpm audit --fix
           
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v4
@@ -217,22 +217,25 @@ jobs:
         uses: actions/setup-node@v3
         with:
           node-version: '18'
-          cache: 'npm'
-          
+          cache: 'pnpm'
+
+      - name: Enable pnpm
+        run: corepack enable
+
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
         
       - name: Run tests
-        run: npm run test:coverage
+        run: pnpm test:coverage
         
       - name: Run linter
-        run: npm run lint
+        run: pnpm lint
         
       - name: Type checking
-        run: npm run type-check
+        run: pnpm type-check
         
       - name: Security audit
-        run: npm audit --audit-level=high
+        run: pnpm audit --audit-level=high
 ```
 
 ## Custom Git Aliases

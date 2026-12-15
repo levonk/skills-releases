@@ -1,12 +1,12 @@
 ---
 type: Practice
 title: pnpm and Nx for Monorepo Management
-description: Standardize on pnpm workspaces with workspace:* dependencies, catalog: for external dependency versions, and Nx for polyglot task orchestration; enforce only-allow pnpm to prevent phantom dependencies and enable unified caching across JavaScript, Docker, Python, and Rust.
+description: "Standardize on pnpm workspaces with workspace:* dependencies, catalog: for external dependency versions, and Nx for polyglot task orchestration; enforce only-allow pnpm to prevent phantom dependencies and enable unified caching across JavaScript, Docker, Python, and Rust."
 tags: [typescript, monorepo, pnpm, nx, build-system, workspaces, catalogs, caching, polyglot]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-23"
-  last-used: "2026-07-23"
+  knowledge-basis: "2026-12-13"
+  last-used: "2026-12-13"
 sources:
   - id: adr-20260419001-use-nx-for-monorepo-build-orchestration
     resource: https://github.com/levonk/levonk-base-boilerplate/blob/main/internal-docs/adr/adr-20260419001-nx-monorepo-build-tool.md
@@ -68,6 +68,29 @@ Use **pnpm** exclusively as the package manager and **Nx** as the unified
 build/task orchestration system across the entire monorepo — JavaScript,
 Docker, Python, and Rust.
 
+### Exact pnpm Command Matrix
+
+The package-manager verb matters as much as the package-manager name. Use
+pnpm for dependency mutation, installation, scripts, and executable
+resolution. Do not translate pnpm operations back into npm-shaped commands.
+
+| Operation | Use | Do not use |
+|-----------|-----|------------|
+| Add a runtime dependency | `pnpm add <pkg>` | `npm install <pkg>` |
+| Add a dev dependency | `pnpm add -D <pkg>` | `npm install --save-dev <pkg>` |
+| Remove a dependency | `pnpm remove <pkg>` | `npm uninstall <pkg>` |
+| Install locked workspace dependencies | `pnpm install` or `pnpm install --frozen-lockfile` | `npm install`, `npm ci` |
+| Run a package script | `pnpm <script>` (`pnpm run <script>` only when the explicit run form is needed) | `npm run <script>` |
+
+When upstream documentation says `npm install <pkg>`, translate it to
+`pnpm add <pkg>` before copying it into project instructions. When it says
+`npm uninstall <pkg>` or `npm run <script>`, translate to `pnpm remove <pkg>`
+or `pnpm <script>`. Do not carry npm's `--` argument separator into pnpm
+script calls: pnpm passes a literal `--` through to the script, so write
+`pnpm test --run`, not `pnpm test -- --run`. See
+[Package Manager Command Discipline](https://github.com/levonk/skills-releases/blob/main/knowledge/dev-environment-practices/package-manager-command-discipline.md)
+for the cross-ecosystem matrix.
+
 ### NEVER `npx`, `bunx`, or `yarn dlx` — Always `pnpm dlx` or `pnpm exec`
 
 **Hard rule**: never invoke `npx`, `bunx`, `bun x`, or `yarn dlx` on the host
@@ -85,7 +108,7 @@ ad-hoc package invocation and is not a substitute.
 |------|-----|-----------|
 | Run a package that is **not** a workspace dependency (ad-hoc / one-off) | `pnpm dlx <pkg> [args...]` | `npx <pkg>`, `bunx <pkg>`, `bun x <pkg>`, `yarn dlx <pkg>` |
 | Run a binary that **is** installed in the workspace (dev dep or root dep) | `pnpm exec <cmd> [args...]` | `npx <cmd>`, `bunx <cmd>`, `bun x <cmd>`, `yarn dlx <cmd>` |
-| Run a binary via a pnpm script | `pnpm run <script>` (or `pnpm <script>` for built-ins) | `npx <cmd>`, `bunx <cmd>`, `bun x <cmd>`, `yarn dlx <cmd>` |
+| Run a binary via a pnpm script | `pnpm <script>` (`pnpm run <script>` only when the explicit run form is needed) | `npx <cmd>`, `bunx <cmd>`, `bun x <cmd>`, `yarn dlx <cmd>` |
 
 ```bash
 # ✅ Correct — ad-hoc package
@@ -115,13 +138,20 @@ this repo. This holds even when the upstream project you're contributing to
 uses bun or yarn as its package manager — `pnpm dlx` runs the package
 identically regardless of the target project's package manager.
 
-### Container Exception — `bunx` inside containers
+### Container Exception — `bunx` for ad-hoc execution inside containers
 
-**Inside a Docker container**, the rule inverts: use **`bunx <pkg>`** and
-**never** install or invoke pnpm (`pnpm dlx`, `pnpm exec`) inside a container.
-Containers use bun as their runtime — pnpm's content-addressable store and
-symlinked `node_modules` are host-developer-workflow optimizations that add
-weight and complexity inside an image without benefit.
+**Inside a Docker container**, the ad-hoc execution rule inverts: use
+**`bunx <pkg>`** and do not install or invoke pnpm for ad-hoc package
+execution (`pnpm dlx`, `pnpm exec`). Containers use bun as their runtime —
+pnpm's content-addressable store and symlinked `node_modules` are
+host-developer-workflow optimizations that add weight and complexity inside
+an image without benefit for one-off tool execution.
+
+This exception is scoped to ad-hoc execution. It does not prohibit build-time
+dependency installation with pnpm in Node/Nx builder images when workspace,
+catalog, and lockfile fidelity require it; see
+[Nx Monorepo Docker Patterns](https://github.com/levonk/skills-releases/blob/main/knowledge/container-best-practices/nx-monorepo-docker-patterns.md)
+for that build-time/runtime tradeoff.
 
 This exception applies to:
 
@@ -138,7 +168,7 @@ This exception applies to:
 FROM oven/bun:1
 RUN bunx <pkg> <args>
 
-# ❌ Wrong — never install pnpm in a container
+# ❌ Wrong — do not install pnpm merely for ad-hoc execution
 FROM oven/bun:1
 RUN npm install -g pnpm && pnpm dlx <pkg> <args>
 ```
@@ -519,6 +549,8 @@ Use `only-allow` to prevent other package managers:
   Nx's `test` task.
 - [Package Naming Convention](/package-naming-convention.md) — how workspace
   packages are named and referenced.
+- [Package Manager Command Discipline](https://github.com/levonk/skills-releases/blob/main/knowledge/dev-environment-practices/package-manager-command-discipline.md) —
+  cross-ecosystem pnpm/uv command matrix and agent translation rules.
 - [pnpm Supply-Chain Hardening](/pnpm-supply-chain.md) — `overrides`,
   `patchedDependencies`, `onlyBuiltDependencies`, `.pnpmfile.mjs`, and
   `packageExtensions`: the security layer on top of workspaces and catalogs.

@@ -1,5 +1,14 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Update**: Translated copied upstream Node package-install examples from
+  npm-shaped commands to canonical pnpm forms (`pnpm add`, `pnpm add -D`, and
+  `pnpm install`) across WebMCP types, `three-html-render`, invokers polyfill,
+  WebAuthn polyfill, and inline-code HTML examples. This aligns the bundle with
+  [Package Manager Command Discipline](https://github.com/levonk/skills-releases/blob/main/knowledge/dev-environment-practices/package-manager-command-discipline.md)
+  while preserving the upstream technical guidance.
+
 ## 2026-11-13
 
 * **Ingest**: Created the modern-web-platform-practices knowledge bundle

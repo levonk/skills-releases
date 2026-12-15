@@ -361,7 +361,7 @@ on OmniRoute PR #2806.
       "echo 'Welcome to the Devbox environment!'"
     ],
     "scripts": {
-      "install": "uv pip install -e .",
+      "install": "uv sync",
       "test": "uv run pytest",
       "run": "uv run python"
     }

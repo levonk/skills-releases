@@ -80,7 +80,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cd frontend && npm ci && npm test
+      - run: corepack enable
+      - run: cd frontend && pnpm install --frozen-lockfile && pnpm test
 
   docs-build:
     needs: detect-changes
@@ -99,7 +100,7 @@ if echo "$CHANGED" | grep -qE '^backend/'; then
   cd backend && go test ./...
 fi
 if echo "$CHANGED" | grep -qE '^frontend/'; then
-  cd frontend && npm ci && npm test
+  cd frontend && pnpm install --frozen-lockfile && pnpm test
 fi
 ```
 

@@ -193,4 +193,4 @@ failing scan breaks the build.
 - [multi-stage-builds](/multi-stage-builds.md) — smaller images carry fewer setuid binaries and capabilities to abuse.
 - [pin-image-digests](/pin-image-digests.md) — supply-chain integrity complements runtime hardening; a hardened runtime still runs attacker code if the image is tampered.
 - [buildkit-secrets](/buildkit-secrets.md) — build-time secret mounts that prevent credentials from baking into image layers.
-- [nodejs-in-containers](/nodejs-in-containers.md) — Node.js-specific production hardening (npm ci, NODE_ENV, dumb-init, multi-stage).
+- [nodejs-in-containers](/nodejs-in-containers.md) — Node.js-specific production hardening (frozen pnpm installs, NODE_ENV, dumb-init, multi-stage).

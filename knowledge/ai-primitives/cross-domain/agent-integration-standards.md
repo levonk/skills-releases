@@ -61,7 +61,8 @@ install.
 - **Strip live state**: a skill is static; omit dynamic data only the hook can
   show.
 - **Non-interactive commands**: rewrite command examples to forms runnable
-  without a global install (`npx -y`, `uvx`, `pnpm dlx`).
+  without a global install (`pnpm dlx`, `uvx`). Translate upstream `npx`
+  examples to `pnpm dlx` before copying them.
 - **Idempotent**: re-running `--gen-skill` with no CLI changes produces
   byte-identical output so CI can diff cleanly.
 

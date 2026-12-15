@@ -33,8 +33,8 @@ All commands are automatically wrapped with the appropriate environment manager:
 # Devbox projects (preferred — just auto-detects devbox via _devbox helper)
 just test
 just build
-direnv exec just test
-direnv exec npm test
+direnv exec . just test
+direnv exec . pnpm test
 
 # Devbox projects (recommended — just auto-detects devbox)
 just test
@@ -42,7 +42,7 @@ just build
 
 # Mise projects (with warning)
 mise exec -- just test
-mise exec -- npm test
+mise exec -- pnpm test
 
 # Nix projects (with warning)
 nix develop --command just test
@@ -54,7 +54,7 @@ poetry install
 
 # Docker Compose projects (with warning)
 docker compose up
-docker compose exec app npm test
+docker compose exec app pnpm test
 
 # Native projects (with warning)
 just test

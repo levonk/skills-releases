@@ -12,7 +12,7 @@ declare -A BUILD_SYSTEMS=(
 	["npm"]="package.json"
 	["pnpm"]="pnpm-lock.yaml"
 	["yarn"]="yarn.lock"
-	["bun"]="bun.lockb"
+	["bun"]="bun.lock*"
 	["deno"]="deno.json"
 	["cargo"]="Cargo.toml"
 	["rust"]="Cargo.toml"
@@ -176,6 +176,9 @@ detect_systems() {
 	local repo_path="${1:-.}"
 	local verbose="${2:-false}"
 
+	# Canonicalize before cd. Passing a relative path after cd would otherwise
+	# resolve relative to the target directory itself (for example foo/foo).
+	repo_path="$(cd "$repo_path" 2>/dev/null && pwd -P)" || return 1
 	cd "$repo_path"
 
 	local detected=()

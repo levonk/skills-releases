@@ -270,7 +270,8 @@ knowledge bundles (materialized under `references/included/knowledge/`):
 - **Python scripts** (`*.py`): check against
   `references/included/knowledge/python-services-practices/standalone-scripts.md`
   — PEP 723 inline metadata header, `uv run --script` shebang, devbox/rtk
-  detection, `uv` fallback to `pip`. Run `ruff check` and `ruff format --check`
+  detection, and missing-`uv` remediation through the toolchain rather than
+  a `pip` fallback. Run `ruff check` and `ruff format --check`
   on every Python script if available (via `devbox run --`).
 - **Rust code** (`*.rs`): check against
   `references/included/knowledge/rust-development-practices/rustfmt-clippy-config.md`

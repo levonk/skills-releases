@@ -1,5 +1,24 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Update**: Aligned container package-manager examples with the canonical
+  pnpm/uv command discipline. Converted Node production-hardening, layer-cache,
+  and BuildKit-secret examples from npm/pip forms to pinned Corepack-bootstrapped
+  pnpm and distroless-image-provided uv. Converted `node:22-slim` pnpm bootstrap
+  examples in [nx-monorepo-docker-patterns.md](nx-monorepo-docker-patterns.md)
+  to `corepack enable && corepack prepare pnpm@11.17.0 --activate`; retained the
+  Alpine pnpm-sidecar `npm install -g pnpm --prefix ...` as an explicitly
+  documented one-time bootstrap exception because it creates a relocatable pnpm
+  installation archive, not project dependency state. Updated
+  [nodejs-in-containers.md](nodejs-in-containers.md),
+  [layer-cache-order.md](layer-cache-order.md),
+  [buildkit-secrets.md](buildkit-secrets.md),
+  [compose-service-dependency-ordering.md](compose-service-dependency-ordering.md),
+  [dockerfile-linting.md](dockerfile-linting.md),
+  [container-runtime-hardening.md](container-runtime-hardening.md), and related
+  cross-reference/index entries.
+
 ## 2026-10-17
 
 * **Ingest**: Created a new concept page

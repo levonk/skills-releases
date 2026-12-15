@@ -148,7 +148,7 @@ sources:
 </figure>
 
 <!-- Inline code -->
-<p>To initialize the project, run the <code>npm install</code> command.</p>
+<p>To initialize the project, run the <code>pnpm install</code> command.</p>
 ```
 
 ## 3. Resource Prioritization and Performance

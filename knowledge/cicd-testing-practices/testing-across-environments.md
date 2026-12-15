@@ -29,6 +29,9 @@ realistically reproduce it.
 
 Use pre-production testing for correctness, regression, security, usability,
 and performance risks that can be isolated before real users are exposed.
+Every pre-production test must have a meaningful oracle; otherwise additional
+test count adds false confidence rather than evidence. See
+[Meaningful Test Oracles](meaningful-test-oracles.md).
 
 | Type | Primary question |
 |------|------------------|
@@ -39,7 +42,7 @@ and performance risks that can be isolated before real users are exposed.
 | Property-based tests | Do correctness properties hold across generated inputs? |
 | Formal verification | Do state-machine or logical properties hold across the modeled/ proven scope? |
 | Static analysis | Do lint, types, compiler, dependency, and import checks reject known defects? |
-| Mutation tests | Do the tests detect injected behavior changes? |
+| Mutation tests | Do the tests detect injected behavior changes, proving their oracles are strong enough to fail? |
 | Coverage tests | Which code paths or requirements lack test evidence? |
 | Benchmark tests | Does performance meet a reproducible local threshold? |
 | Contract tests | Do producers and consumers preserve agreed interfaces? |
@@ -132,6 +135,8 @@ Post-release testing converts production behavior into controlled learning.
 
 ## Related Concepts
 
+- [Meaningful Test Oracles](meaningful-test-oracles.md) — prevent
+  tautological tests and unfalsifiable gates across every environment.
 - [Fast Test Feedback](fast-test-feedback.md) — split fast and slow checks
   without weakening the quality gate.
 - [Formal Verification for State Machines and Logic](formal-verification-state-machines.md) —

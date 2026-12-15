@@ -3,7 +3,7 @@
 
 # Skills: the script is materialized into scripts/cli-tool-discovery.sh at build time
 
-> Category: **software-dev** · Status: ready · Version: 1.0.0
+> Category: **software-dev** · Status: ready · Version: 1.0.1
 
 Safely extract projects from monorepos while preserving git history and ensuring team coordination. Use when needing to split a monorepo project into its own repository, extract a subdirectory with history, or restructure a monorepo. Triggers on 'extract project', 'split monorepo', 'move to separate repo', 'preserve history', or 'monorepo extraction'.
 
@@ -13,7 +13,7 @@ Safely extract projects from monorepos while preserving git history and ensuring
 |-------|-------|
 | Name | `monorepo-extractor` |
 | Category | `software-dev` |
-| Version | `1.0.0` |
+| Version | `1.0.1` |
 | Status | `ready` |
 | Owner | https://github.com/levonk |
 
@@ -33,4 +33,4 @@ Safely extract projects from monorepos while preserving git history and ensuring
 
 - **Full skill**: [`skills/software-dev/monorepo-extractor/SKILL.md`](skills/software-dev/monorepo-extractor/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T17:00:32Z
+- **Generated**: 2026-12-15T22:55:39Z

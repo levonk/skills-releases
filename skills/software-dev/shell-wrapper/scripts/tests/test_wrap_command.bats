@@ -203,6 +203,18 @@ skip_unless_devbox_functional() {
     assert_equals "rtk git status" "$out"
 }
 
+@test "inside devbox run: DEVBOX_SHELL_ENABLED suppresses devbox prefix" {
+    command -v rtk >/dev/null 2>&1 || skip "rtk not installed"
+    local dir
+    dir="$(setup_scenario inside-devbox-run devbox.json)"
+    local out
+    # devbox run exports DEVBOX_SHELL_ENABLED=1 (not DEVBOX_SHELL). Call
+    # wrap_command.sh directly because run_resolve intentionally scrubs this
+    # variable when simulating an outside-devbox caller.
+    out="$(cd "$dir" && DEVBOX_SHELL_ENABLED=1 env -u IN_NIX_SHELL bash "$WRAP_CMD" git status 2>/dev/null)" || true
+    assert_equals "rtk git status" "$out"
+}
+
 @test "inside mise: rtk git status (no mise prefix)" {
     command -v rtk >/dev/null 2>&1 || skip "rtk not installed"
     local dir

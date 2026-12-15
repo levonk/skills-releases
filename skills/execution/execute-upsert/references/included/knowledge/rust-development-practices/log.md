@@ -1,5 +1,18 @@
 # Directory Update Log
 
+## 2026-12-13
+
+* **Update**: Cross-linked [testing-strategy.md](testing-strategy.md) to the
+  new CI/CD concept
+  [Meaningful Test Oracles](../cicd-testing-practices/meaningful-test-oracles.md).
+  The page already prohibited restated constants and mirrored implementation
+  branches; the link now connects that Rust-specific rule to the shared
+  independent-oracle, negative-control, and mutation-sensitivity practice.
+* **Update**: Updated [cli-tool-standards.md](cli-tool-standards.md) so emitted
+  CLI integration examples use `pnpm dlx` / `uvx` rather than presenting
+  `npx -y` as a normal no-global-install path, matching
+  [Package Manager Command Discipline](../dev-environment-practices/package-manager-command-discipline.md).
+
 ## 2026-11-14
 
 * **Ingest**: Ingested [Relax](https://github.com/makepad/relax) — Makepad's

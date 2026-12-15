@@ -32,16 +32,16 @@ The skill now includes **build target extraction** that reads existing configura
 
 ```just
 dev:
-    npm run dev
+    pnpm dev
 
 build:
-    npm run build
+    pnpm build
 
 test:
-    npm run test
+    pnpm test
 
 lint:
-    npm run lint
+    pnpm lint
 ```
 
 **From Makefile:**

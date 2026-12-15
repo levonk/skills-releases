@@ -825,9 +825,9 @@ One-paragraph description of the story, intent, and scope boundaries.
 - **Build/test/lint commands:**
   | Purpose   | Command                  | Expected Result |
   |-----------|--------------------------|-----------------|
-  | Build     | `pnpm run build`          | exit 0          |
+  | Build     | `pnpm build`          | exit 0          |
   | Tests     | `pnpm test`               | all pass        |
-  | Lint      | `pnpm run lint`           | exit 0          |
+  | Lint      | `pnpm lint`           | exit 0          |
 
 ## Scope
 

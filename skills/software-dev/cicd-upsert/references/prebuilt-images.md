@@ -14,7 +14,7 @@ run.
 ## When NOT to Use
 
 - GitHub-hosted runners already have your tools (Node, Python, Go, Docker)
-- Build is simple — `npm ci && npm test` doesn't need a custom image
+- Build is simple — `pnpm install --frozen-lockfile && pnpm test` doesn't need a custom image
 - Toolchain install is under 30 seconds (setup actions are fine)
 - You don't control the image build process and can't keep it updated
 

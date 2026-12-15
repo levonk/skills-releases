@@ -69,27 +69,25 @@ detect_environment() {
 		echo "direnv"
 	elif [[ -f "devbox.json" ]] && command -v devbox &>/dev/null; then
 		echo "devbox"
-	elif [[ -f "mise.toml" ]] || [[ -f ".mise.toml" ]] && command -v mise &>/dev/null; then
+	elif [[ -f "mise.toml" || -f ".mise.toml" ]] && command -v mise &>/dev/null; then
 		echo "mise"
 	elif [[ -f "flake.nix" ]] && command -v nix &>/dev/null; then
 		echo "nix"
 	elif [[ -f ".nvmrc" ]] && command -v nvm &>/dev/null; then
 		echo "nvm"
-	elif [[ -f "pyproject.toml" ]] && command -v poetry &>/dev/null; then
+	elif [[ -f "poetry.lock" ]] && command -v poetry &>/dev/null; then
 		echo "poetry"
 	elif [[ -f "Pipfile" ]] && command -v pipenv &>/dev/null; then
 		echo "pipenv"
-	elif [[ -f "uv.lock" ]] && command -v uv &>/dev/null; then
+	elif [[ -f "uv.lock" || -f "pyproject.toml" || -f "requirements.txt" ]]; then
 		echo "uv"
-	elif [[ -f "requirements.txt" ]] && command -v pip &>/dev/null; then
-		echo "pip"
 	elif [[ -f ".python-version" ]] && command -v pyenv &>/dev/null; then
 		echo "pyenv"
 	elif [[ -f ".tool-versions" ]] && command -v mise &>/dev/null; then
 		echo "mise"
 	elif [[ -f ".asdf-version" ]] && command -v asdf &>/dev/null; then
 		echo "asdf"
-	elif [[ -f "docker-compose.yml" ]] || [[ -f "docker-compose.yaml" ]] && command -v docker &>/dev/null; then
+	elif [[ -f "docker-compose.yml" || -f "docker-compose.yaml" ]] && command -v docker &>/dev/null; then
 		echo "docker-compose"
 	elif [[ -f ".devcontainer/devcontainer.json" ]] && command -v code &>/dev/null; then
 		echo "devcontainer"
@@ -125,10 +123,7 @@ get_environment_info() {
 		echo "Pipenv (Pipfile detected)"
 		;;
 	"uv")
-		echo "UV (uv.lock detected)"
-		;;
-	"pip")
-		echo "Pip (requirements.txt detected)"
+		echo "UV (uv.lock, pyproject.toml, or requirements.txt detected)"
 		;;
 	"pyenv")
 		echo "Pyenv (.python-version detected)"
@@ -188,11 +183,6 @@ check_preferred_environment() {
 		"uv")
 			echo "  - Create devbox.json: devbox init"
 			echo "  - Add packages: devbox add python uv"
-			echo "  - Run commands: devbox run -- <command>"
-			;;
-		"pip")
-			echo "  - Create devbox.json: devbox init"
-			echo "  - Add packages: devbox add python pip"
 			echo "  - Run commands: devbox run -- <command>"
 			;;
 		"pyenv")
@@ -278,9 +268,12 @@ calc_env_hash() {
 		;;
 	"uv")
 		config_file="uv.lock"
-		;;
-	"pip")
-		config_file="requirements.txt"
+		if [[ ! -f "$config_file" ]]; then
+			config_file="requirements.txt"
+		fi
+		if [[ ! -f "$config_file" ]]; then
+			config_file="pyproject.toml"
+		fi
 		;;
 	"pyenv")
 		config_file=".python-version"
@@ -430,28 +423,22 @@ scan_environment_security() {
 		;;
 	"uv")
 		config_file="uv.lock"
-		# Scan uv.lock for suspicious packages
-		if [[ -f "$config_file" ]]; then
-			if grep -q "http://" "$config_file" 2>/dev/null; then
-				warnings+=("⚠️  WARNING: HTTP URLs found in uv.lock dependencies")
-			fi
-			if grep -q "git+http://" "$config_file" 2>/dev/null; then
-				warnings+=("⚠️  WARNING: Insecure Git URLs found in uv.lock")
-			fi
+		if [[ ! -f "$config_file" ]]; then
+			config_file="requirements.txt"
 		fi
-		;;
-	"pip")
-		config_file="requirements.txt"
-		# Scan requirements.txt for suspicious packages
+		if [[ ! -f "$config_file" ]]; then
+			config_file="pyproject.toml"
+		fi
+		# Scan the uv-managed dependency manifest/lockfile for suspicious packages.
 		if [[ -f "$config_file" ]]; then
 			if grep -q "http://" "$config_file" 2>/dev/null; then
-				warnings+=("⚠️  WARNING: HTTP URLs found in requirements.txt dependencies")
+				warnings+=("⚠️  WARNING: HTTP URLs found in $config_file dependencies")
 			fi
 			if grep -q "git+http://" "$config_file" 2>/dev/null; then
-				warnings+=("⚠️  WARNING: Insecure Git URLs found in requirements.txt")
+				warnings+=("⚠️  WARNING: Insecure Git URLs found in $config_file")
 			fi
 			if grep -q "rm -rf" "$config_file" 2>/dev/null; then
-				errors+=("⚠️  DANGEROUS: 'rm -rf' found in requirements.txt")
+				errors+=("⚠️  DANGEROUS: 'rm -rf' found in $config_file")
 			fi
 		fi
 		;;
@@ -551,7 +538,7 @@ run_command() {
 	case "$env" in
 	"direnv")
 		print_status "Running with direnv: $*"
-		direnv exec "$@"
+		direnv exec . "$@"
 		;;
 	"devbox")
 		print_status "Running with devbox: $*"
@@ -571,19 +558,15 @@ run_command() {
 		;;
 	"poetry")
 		print_status "Running with poetry: $*"
-		poetry "$@"
+		poetry run "$@"
 		;;
 	"pipenv")
 		print_status "Running with pipenv: $*"
-		pipenv "$@"
+		pipenv run "$@"
 		;;
 	"uv")
 		print_status "Running with uv: $*"
-		uv "$@"
-		;;
-	"pip")
-		print_status "Running with pip: $*"
-		pip "$@"
+		uv run "$@"
 		;;
 	"pyenv")
 		print_status "Running with pyenv: $*"
@@ -616,7 +599,7 @@ command_exists_in_env() {
 
 	case "$env" in
 	"direnv")
-		direnv exec -- command -v "$cmd" &>/dev/null
+		direnv exec . command -v "$cmd" &>/dev/null
 		;;
 	"devbox")
 		devbox run -- command -v "$cmd" &>/dev/null
@@ -637,10 +620,7 @@ command_exists_in_env() {
 		pipenv run command -v "$cmd" &>/dev/null
 		;;
 	"uv")
-		uv "$cmd" --version &>/dev/null
-		;;
-	"pip")
-		pip "$cmd" --version &>/dev/null
+		uv run -- command -v "$cmd" &>/dev/null
 		;;
 	"pyenv")
 		pyenv exec -- command -v "$cmd" &>/dev/null

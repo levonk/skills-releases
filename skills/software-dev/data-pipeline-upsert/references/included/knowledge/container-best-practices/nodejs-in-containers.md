@@ -1,8 +1,8 @@
 ---
 type: Practice
 title: Node.js in Containers — Production Hardening
-description: Harden Node.js containers with npm ci --omit=dev, NODE_ENV=production, non-root ownership, dumb-init for signal handling, and multi-stage builds that separate build and runtime.
-tags: [devsecops, security, nodejs, docker, containers, npm, production]
+description: Harden Node.js containers with frozen pnpm production installs, NODE_ENV=production, non-root ownership, dumb-init for signal handling, and multi-stage builds that separate build and runtime.
+tags: [devsecops, security, nodejs, docker, containers, pnpm, production]
 date:
   created: "2026-07-18"
   knowledge-basis: "2026-07-17"
@@ -32,16 +32,17 @@ orchestrators like Kubernetes.
 
 ### Deterministic Builds
 
-Use `npm ci` with `--omit=dev` (or `--only=production`) for reproducible
-installs from the lockfile:
+Use `pnpm install --frozen-lockfile --prod` for reproducible production
+installs from the lockfile. Bootstrap pnpm through Corepack rather than npm:
 
 ```dockerfile
-RUN npm ci --omit=dev
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
+RUN pnpm install --frozen-lockfile --prod
 ```
 
-`npm ci` deletes `node_modules` and installs exactly what the lockfile
-specifies — no mutation, no resolution drift. Pin the base image with a
-digest:
+`--frozen-lockfile` installs exactly what `pnpm-lock.yaml` specifies — no
+mutation, no resolution drift — and `--prod` excludes dev dependencies. Pin
+the base image with a digest:
 
 ```dockerfile
 FROM node:20-slim@sha256:abc123...
@@ -106,16 +107,16 @@ artifacts:
 # Builder stage
 FROM node:20-slim AS builder
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+COPY package.json pnpm-lock.yaml ./
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate && pnpm install --frozen-lockfile
 COPY . .
-RUN npm run build
+RUN pnpm build
 
 # Runtime stage
 FROM node:20-slim AS runtime
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev
+COPY package.json pnpm-lock.yaml ./
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate && pnpm install --frozen-lockfile --prod
 COPY --from=builder /app/dist ./dist
 USER node
 ENTRYPOINT ["dumb-init", "--"]
@@ -130,11 +131,11 @@ logs from entering the build context. See
 
 ### BuildKit Secret Mounts
 
-For npm tokens or other build-time secrets, use BuildKit secret mounts — never
+For registry tokens or other build-time secrets, use BuildKit secret mounts — never
 bake them into layers:
 
 ```dockerfile
-RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc pnpm install --frozen-lockfile --prod
 ```
 
 See [buildkit-secrets](/buildkit-secrets.md)
@@ -145,7 +146,7 @@ concept.
 
 ## Implementation Checklist
 
-- [ ] `npm ci --omit=dev` used (not `npm install`)
+- [ ] `pnpm install --frozen-lockfile --prod` used (not npm or mutable installs)
 - [ ] `NODE_ENV=production` set
 - [ ] Non-root `USER` set with correct file ownership
 - [ ] `dumb-init` or equivalent init used as entrypoint

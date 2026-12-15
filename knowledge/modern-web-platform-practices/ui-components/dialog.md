@@ -197,7 +197,7 @@ If your Baseline target does not include Invoker Commands, keep the same markup 
 ```js
 // MANDATORY: feature detect on HTMLButtonElement.prototype and load only when native support is missing
 if (!('commandForElement' in HTMLButtonElement.prototype)) {
-  import('invokers-polyfill'); // npm install invokers-polyfill
+  import('invokers-polyfill'); // pnpm add invokers-polyfill
 }
 ```
 

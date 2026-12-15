@@ -202,7 +202,7 @@ main() {
 		echo "To install missing tools:"
 		echo "  Ubuntu/Debian: sudo apt-get install git jq"
 		echo "  macOS: brew install git jq"
-		echo "  git-filter-repo: pip install git-filter-repo"
+    echo "  git-filter-repo: uv tool install git-filter-repo"
 		echo "  GitHub CLI: brew install gh  # or visit github.com/cli"
 		exit 1
 	fi

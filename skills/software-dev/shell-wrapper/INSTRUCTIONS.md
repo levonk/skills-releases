@@ -1580,7 +1580,7 @@ The `#!/usr/bin/env -S uv run --script` shebang makes the script directly execut
 4. **Devbox + rtk detection** — keep the existing detection wrappers (see `references/script-execution-standards.md`). The PEP 723 header is additive; it does not replace devbox/rtk patterns.
 5. **Quiet by default, `--verbose` / `--dry-run`** — follow the script output contract from `references/anatomy.md`.
 6. **Type hints + `if __name__ == "__main__":`** — keep the `main()` entry point so the script is importable for testing.
-7. **No inline `pip install` / `subprocess` env mutation** — `uv run` handles environment provisioning; scripts should not modify their own environment.
+7. **No inline `pip install` / `subprocess` env mutation** — `uv run` handles environment provisioning; scripts should not modify their own environment. When a pip-compatible environment mutation is genuinely required outside the script, first create/reuse the project virtualenv with `uv venv --allow-existing .venv`, then use `uv pip install <pkg>` / `uv pip uninstall <pkg>`; never bare `pip`.
 8. **Modern type hint syntax (PEP 604/585)** — use built-in generics (`list[str]`, `dict[str, int]`) and union syntax (`X | Y`, `X | None`). Never import `List`, `Dict`, `Union`, `Optional` from `typing`. Use `type` statement (PEP 695) for aliases on Python 3.12+.
 9. **`pathlib.Path` over `os.path`** — use `Path` for all filesystem paths: `Path("foo") / "bar"`, `path.exists()`, `path.read_text()`. Reserve `os` for `os.environ` and `os.path.isfile` in detection guards.
 10. **Specific exceptions, no bare `except:`** — catch concrete exception types (`except FileNotFoundError`, `except json.JSONDecodeError`). Use `except Exception` only at top-level boundaries with `logging.exception()` or `sys.exit(1)`. Never swallow errors silently.
@@ -2139,7 +2139,7 @@ resolve mode exits 0 with the wrapped command on stdout.
   rtk filters stdout, which breaks TUIs. `rtk rewrite` knows these exclusions
   — even in a chain, `vim file && ls` becomes `bash -c 'vim file && rtk ls'`.
 - **Already inside a wrapper shell**: if the wrapper's environment variables
-  are set (`DEVBOX_SHELL`, `IN_DEVBOX_SHELL`, `MISE_SHELL`, `FLOX_ACTIVE`,
+  are set (`DEVBOX_SHELL`, `IN_DEVBOX_SHELL`, `DEVBOX_SHELL_ENABLED`, `MISE_SHELL`, `FLOX_ACTIVE`,
   `DIRENV_DIR`, `IN_NIX_SHELL`), skip the wrapper prefix (we're already in the
   environment).
 - **rtk not found**: skip the rtk layer silently. Do not install rtk
@@ -2189,7 +2189,7 @@ require the agent to check something the scripts cannot verify.
 
 - [ ] **[manual]** Chained commands (`&&`, `||`, `|`, `;`, `&`) are wrapped as `<wrapper> bash -c '<cmd>'` so operators are interpreted inside the wrapper environment (Step 4)
 - [ ] **[manual]** Interactive TUI commands (vim, top, htop, tmux, less, more, man, fzf) are not prefixed with rtk even when rtk is available — `rtk rewrite` handles the exclusion (Step 4)
-- [ ] **[manual]** When already inside a wrapper shell (env vars set: `DEVBOX_SHELL`, `MISE_SHELL`, `FLOX_ACTIVE`, `DIRENV_DIR`, `IN_NIX_SHELL`), the wrapper prefix is skipped (Step 4)
+- [ ] **[manual]** When already inside a wrapper shell (env vars set: `DEVBOX_SHELL`, `IN_DEVBOX_SHELL`, `DEVBOX_SHELL_ENABLED`, `MISE_SHELL`, `FLOX_ACTIVE`, `DIRENV_DIR`, `IN_NIX_SHELL`), the wrapper prefix is skipped (Step 4)
 - [ ] **[manual]** When rtk is not found: the rtk layer is skipped silently — no error, no installation attempt without user confirmation (Step 4)
 
 ### Execution (Step 3)
@@ -2204,7 +2204,7 @@ If any of these are true, the run is NOT complete:
 - `wrap_command.sh` prints a wrapped command but the environment wrapper is omitted despite a `devbox.json` present and not already inside a devbox shell → the command will run with system tools, not project tools
 - The wrapped command includes `rtk` prefix for a TUI command like `vim` → rtk will filter stdout and break the TUI
 - A chained command (`git fetch && git status`) is wrapped as `devbox run -- git fetch && git status` (not `bash -c '...'`) → the `&&` is interpreted by the outer shell outside the devbox environment; the second command runs unwrapped
-- The wrapper is applied but we are already inside a devbox shell (`DEVBOX_SHELL` set) → redundant nesting; the command runs in a sub-shell that may differ from the current environment
+- The wrapper is applied but we are already inside a devbox shell (`DEVBOX_SHELL`/`DEVBOX_SHELL_ENABLED` set) → redundant nesting; the command runs in a sub-shell that may differ from the current environment
 - rtk is not found and the agent installs it without asking → unauthorized environment mutation
 
 ## References

@@ -3,7 +3,7 @@
 
 # Skills: the script is materialized into scripts/cli-tool-discovery.sh at build time
 
-> Category: **software-dev** · Status: ready · Version: 1.0.0
+> Category: **software-dev** · Status: ready · Version: 1.0.1
 
 Deterministic, non-destructive configuration file modifications using a tiered tool hierarchy. Use when modifying config files (devbox.json, Cargo.toml, package.json, YAML, TOML) without overwriting user settings, adding dependencies surgically, or making structure-preserving edits. Triggers on 'surgical edit', 'modify config', 'non-destructive config change', 'add dependency', or 'preserve config structure'.
 
@@ -13,7 +13,7 @@ Deterministic, non-destructive configuration file modifications using a tiered t
 |-------|-------|
 | Name | `surgical-config` |
 | Category | `software-dev` |
-| Version | `1.0.0` |
+| Version | `1.0.1` |
 | Status | `ready` |
 | Owner | https://github.com/levonk |
 
@@ -33,4 +33,4 @@ Deterministic, non-destructive configuration file modifications using a tiered t
 
 - **Full skill**: [`skills/software-dev/surgical-config/SKILL.md`](skills/software-dev/surgical-config/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T17:00:32Z
+- **Generated**: 2026-12-15T22:55:39Z

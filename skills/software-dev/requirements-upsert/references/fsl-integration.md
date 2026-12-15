@@ -162,8 +162,9 @@ package name on PyPI may differ from `fsl`. Check
 
 ```bash
 # FSL may have a Python package — check PyPI
-pip install fsl
-# or via uv:
+uv venv --allow-existing .venv
+uv pip install fsl
+# or install it as a standalone uv-managed tool:
 uv tool install fsl
 ```
 

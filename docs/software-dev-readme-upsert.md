@@ -3,7 +3,7 @@
 
 # Skills: the script is materialized into scripts/cli-tool-discovery.sh at build time
 
-> Category: **software-dev** · Status: ready · Version: 1.2.0
+> Category: **software-dev** · Status: ready · Version: 1.2.1
 
 Generate a project's README.md from scratch (greenfield) or update an existing one (brownfield). Use when creating a new project's README, onboarding a human to an existing codebase, or refreshing a stale README. Triggers on requests like "create README", "generate readme", "update README", "write project readme", or "set up readme for this repo". Do NOT trigger on AGENTS.md generation (use agent-file-upsert), general coding questions, or skill creation (use ai-upsert).
 
@@ -13,7 +13,7 @@ Generate a project's README.md from scratch (greenfield) or update an existing o
 |-------|-------|
 | Name | `readme-upsert` |
 | Category | `software-dev` |
-| Version | `1.2.0` |
+| Version | `1.2.1` |
 | Status | `ready` |
 | Owner | https://github.com/levonk |
 
@@ -37,4 +37,4 @@ Generate a project's README.md from scratch (greenfield) or update an existing o
 
 - **Full skill**: [`skills/software-dev/readme-upsert/SKILL.md`](skills/software-dev/readme-upsert/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T17:00:32Z
+- **Generated**: 2026-12-15T22:55:39Z

@@ -1,7 +1,7 @@
 ---
 type: Practice
 title: Standalone Python Scripts (PEP 723)
-description: Use PEP 723 inline script metadata with `uv run --script` for small Python scripts that don't warrant a full service or package. Discover `uv` via cli-tool-discovery, fall back to pip if unavailable, and add `uv` to devbox.json when a devbox environment is present.
+description: Use PEP 723 inline script metadata with `uv run --script` for small Python scripts that don't warrant a full service or package. Discover `uv` via cli-tool-discovery, add `uv` to devbox.json when a devbox environment is present, and never fall back to pip for package operations.
 tags: [python, pep723, uv, scripts, standalone, cli-tool-discovery, devbox]
 date:
   created: "2026-07-20"
@@ -184,14 +184,16 @@ one call, then follow the decision flow below.
           ├── yes → add "uv" to devbox.json, devbox install, re-run step 1
           └── no
               │
-              3. Fall back to pip + python3
-                 → pip install <declared deps>, then `python3 script.py`
+              3. Do not use pip
+                 → use `python3 script.py` only when all declared deps are already installed;
+                   otherwise install/provision uv through the approved toolchain path or stop
 ```
 
-The order matters: **add `uv` to `devbox.json` before resorting to `pip`.**
-Devbox is the canonical reproducible environment for this monorepo; a global
-`pip install --user` pollutes the host site-packages and bypasses the
-lockfile. Only fall back to `pip` when there is no `devbox.json` to extend.
+The order matters: **add `uv` to `devbox.json` before considering any
+unmanaged path.** Devbox is the canonical reproducible environment for this
+monorepo. Bare `pip` is never a fallback for package operations in this
+project family — it pollutes host or user site-packages and bypasses uv's
+resolver and lockfile discipline.
 
 ### Resolve the Python runner via cli-tool-discovery
 
@@ -221,8 +223,8 @@ Output (JSON only):
   "wrapper": "",
   "script": "uv run --script",
   "package": "uvx",
-  "fallback": "pip install + python3",
-  "fallback_runner": "python3",
+  "fallback": "",
+  "fallback_runner": "",
   "recommendation": ""
 }
 ```
@@ -231,7 +233,8 @@ Output (JSON only):
 - `binary_status: wrapper` → run through the wrapper, e.g. `devbox run -- uv run --script script.py`.
 - `binary_status: not_found` → check `recommendation`:
   - `"add uv to devbox.json (run: devbox add uv)"` → see [Add `uv` to devbox.json](#add-uv-to-devboxjson-when-a-devbox-environment-is-present) below, then re-run discovery.
-  - `"use python3 as fallback"` → see [Fallback to pip](#fallback-to-pip) below.
+  - `"uv not found; install before running python ad-hoc commands"` → see
+    [Missing uv Outside Devbox](#missing-uv-outside-devbox) below.
 
 The `script` field (`uv run --script`) is the runner for PEP 723 inline-metadata scripts. The `package` field (`uvx`) is the runner for ad-hoc package execution (e.g. `uvx ruff check`). Both are sourced from the canonical tech-stack table via the runner mode — see the `cli-tool-discovery` include documentation for the full ecosystem mapping (python/node/rust/go).
 
@@ -282,36 +285,27 @@ Do **not** install `uv` globally (`curl | sh`, `brew install uv`, etc.)
 without asking the user first — global installs pollute the host and bypass
 the reproducible-environment contract that devbox provides.
 
-### Fallback to pip
+### Missing uv Outside Devbox
 
 If `cli-tool-discovery --runner python` reports `binary_status: not_found`
-**and** the `recommendation` says to use the fallback (no `devbox.json`
-exists up the tree), fall back to `pip` + `python3` using the
-`fallback_runner` field from the runner output:
+and no `devbox.json` exists up the tree, do **not** install dependencies with
+bare pip. Choose one of these paths:
 
-```bash
-# Install the script's declared dependencies into the active environment
-python3 -m pip install --user "requests>=2.31.0" "pyyaml>=6.0"
+1. **Stdlib-only script or dependencies already installed** — run
+   `python3 script.py`. The PEP 723 block is a comment to Python, so this is
+   valid when no provisioning is needed.
+2. **Dependencies missing** — install or provision `uv` through the approved
+   toolchain path for that environment, then run `uv run --script script.py`.
+   In a managed project, fix the project toolchain (usually devbox). In an
+   unmanaged environment, ask the user before making host-level changes.
+3. **Repeated use expected** — graduate the script to a package with a
+   `pyproject.toml` rather than maintaining a parallel dependency-install
+   path.
 
-# Run the script — PEP 723 block is a comment to python3
-python3 script.py
-```
-
-The dependencies to install are exactly the entries in the script's
-`# /// script` `dependencies` array. Parse them out of the script (or
-re-declare them in a `requirements.txt` if the script is going to be shared
-with non-`uv` users long-term — but at that point, graduating to a package is
-usually the right move).
-
-Fallback caveats:
-
-- `pip install --user` pollutes the user site-packages; prefer a virtualenv
-  (`python3 -m venv .venv && . .venv/bin/activate && pip install ...`) if the
-  script will be run more than once.
-- `python3 script.py` does **not** verify `requires-python`; check it
-  manually (`python3 --version`) before running.
-- If the script has no declared dependencies (stdlib-only), skip `pip`
-  entirely and just run `python3 script.py`.
+Never use `pip install`, `python -m pip install`, or `pip uninstall` as a
+substitute. When pip-style virtualenv mutation is explicitly required after
+uv is available, the commands are `uv pip install <pkg>` and
+`uv pip uninstall <pkg>`.
 
 ## When to Graduate to a Package
 

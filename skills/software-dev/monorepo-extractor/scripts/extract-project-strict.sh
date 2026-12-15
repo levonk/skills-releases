@@ -511,7 +511,7 @@ extract_project_strict() {
 		GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git-filter-repo "${filter_args[@]}"
 	else
 		log_error "git-filter-repo is required for extraction"
-		log_error "Install with: pip install git-filter-repo"
+    log_error "Install with: uv tool install git-filter-repo"
 		exit 1
 	fi
 

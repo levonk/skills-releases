@@ -432,7 +432,7 @@ monorepo/
 2. **Gradual Adoption**
    ```bash
    # 1. Add justfile (keep existing Makefile)
-   echo "dev:\n    npm run dev" > justfile
+   echo "dev:\n    pnpm dev" > justfile
 
    # 2. Add devbox (optional initially)
    devbox init

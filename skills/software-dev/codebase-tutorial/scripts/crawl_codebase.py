@@ -117,7 +117,7 @@ def crawl_github_repo(
 ) -> dict:
     """Crawl a GitHub repository and return file contents."""
     if not HAS_REQUESTS:
-        print("Error: 'requests' library required for GitHub crawling. Install with: pip install requests", file=sys.stderr)
+        print("Error: 'requests' library required for GitHub crawling. Run with: uv run --with requests --script scripts/crawl_codebase.py", file=sys.stderr)
         sys.exit(1)
 
     parsed = urlparse(repo_url)

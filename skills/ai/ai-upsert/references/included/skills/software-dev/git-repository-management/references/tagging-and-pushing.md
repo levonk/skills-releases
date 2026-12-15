@@ -258,7 +258,7 @@ Helper script for detailed git status analysis when git-status-digest.sh is unav
 
 - **Detection**: Check availability with `command -v rtk` before use
 - **Git commands**: Use `rtk git <args>` instead of `git <args>` (e.g., `rtk git status`, `rtk git diff`, `rtk git log`)
-- **Quality checks**: Use `rtk <tool> <args>` for supported tools (eslint, prettier, npm, cargo, pytest, etc.)
+- **Quality checks**: Use `rtk <tool> <args>` for supported tools (eslint, prettier, pnpm, cargo, pytest, etc.)
 - **Fallback**: If `rtk` is not available, use the raw command directly
 - **No user permission needed**: This is automatic — do not ask the user whether to use rtk
 - **All scripts**: The deterministic scripts (`git-collect.sh`, `git-commit-batch.sh`, `git-push.sh`) already include rtk detection and will use it automatically when available
@@ -277,7 +277,7 @@ RTK optimizes output for 100+ commands. Key ones for this skill:
 | `git push` | `rtk git push` | 92% |
 | `eslint` | `rtk eslint` | 80% |
 | `prettier` | `rtk prettier` | 80% |
-| `npm test` | `rtk npm test` | 90% |
+| `pnpm test` | `rtk pnpm test` | 90% |
 | `cargo test` | `rtk cargo test` | 90% |
 | `pytest` | `rtk pytest` | 90% |
 

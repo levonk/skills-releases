@@ -370,8 +370,9 @@ validate_python_targets() {
 	case "$target" in
 	"bootstrap")
 		if [[ "$fast_mode" != "true" ]]; then
-			if command -v pip >/dev/null 2>&1; then
-				pip install -e .
+      if command -v uv >/dev/null 2>&1; then
+        uv venv --allow-existing .venv
+        uv pip install -e .
 			elif command -v poetry >/dev/null 2>&1; then
 				poetry install
 			fi
@@ -420,8 +421,9 @@ validate_python_targets() {
 		;;
 	"install")
 		if [[ "$fast_mode" != "true" ]]; then
-			if command -v pip >/dev/null 2>&1; then
-				pip install -e .
+      if command -v uv >/dev/null 2>&1; then
+        uv venv --allow-existing .venv
+        uv pip install -e .
 			elif command -v poetry >/dev/null 2>&1; then
 				poetry install
 			fi

@@ -11,6 +11,13 @@ date:
 
 # Bundle Update Log
 
+## 2026-12-13
+* **Update**: Updated [cross-domain/agent-integration-standards.md](cross-domain/agent-integration-standards.md)
+  so generated integration examples no longer treat `npx -y` as a normal
+  no-global-install path. The page now uses `pnpm dlx` / `uvx` and explicitly
+  requires translating upstream `npx` examples, matching
+  [Package Manager Command Discipline](https://github.com/levonk/skills-releases/blob/main/knowledge/dev-environment-practices/package-manager-command-discipline.md).
+
 ## 2026-09-09
 * **Ingest**: Added [cross-domain/agent-plugins-spec.md](cross-domain/agent-plugins-spec.md)
   — concept page documenting the agentplugins/agent-plugins-spec v1.0.0, an

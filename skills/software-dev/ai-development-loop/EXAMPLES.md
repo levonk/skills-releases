@@ -247,7 +247,7 @@ tkr add-note ja-3b4c5 "Updating OpenAPI spec and documentation for new v2 endpoi
 
 # 4. Verification
 # Test documentation generation
-npm run docs:build
+pnpm docs:build
 # Documentation builds successfully
 
 # Validate OpenAPI spec

@@ -3,7 +3,7 @@
 
 # Skills: the script is materialized into scripts/cli-tool-discovery.sh at build time
 
-> Category: **ai** · Status: ready · Version: 2.0.0
+> Category: **ai** · Status: ready · Version: 2.0.1
 
 Comprehensive detection of project types, build systems, package managers, and CI/CD platforms. Use when needing to analyze a project's tech stack, detect build systems, identify CI/CD platforms, extract build targets, or understand project structure. Triggers on 'detect project type', 'analyze project', 'identify build system', 'detect CI/CD', or 'project analysis'.
 
@@ -13,7 +13,7 @@ Comprehensive detection of project types, build systems, package managers, and C
 |-------|-------|
 | Name | `project-detection` |
 | Category | `ai` |
-| Version | `2.0.0` |
+| Version | `2.0.1` |
 | Status | `ready` |
 | Owner | https://github.com/levonk |
 
@@ -38,4 +38,4 @@ Comprehensive detection of project types, build systems, package managers, and C
 
 - **Full skill**: [`skills/ai/project-detection/SKILL.md`](skills/ai/project-detection/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T17:00:32Z
+- **Generated**: 2026-12-15T22:55:39Z

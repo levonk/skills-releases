@@ -93,7 +93,7 @@ MANDATORY: Feature detect support by checking for the `commandForElement` proper
 Mandatory: Listen for the 'command' event directly on the target element because the native 'command' event does not bubble.
 
 **Option 1: Using a bundler**
-Install the polyfill via npm (`npm install invokers-polyfill`). This approach is for projects using a bundler (like Vite or Webpack) or import maps. For all other setups, use the CDN option below.
+Install the polyfill with pnpm (`pnpm add invokers-polyfill`). This approach is for projects using a bundler (like Vite or Webpack) or import maps. For all other setups, use the CDN option below.
 
 ```javascript
 // MANDATORY: Feature detect 'commandForElement' on HTMLButtonElement.prototype.

@@ -57,7 +57,7 @@ the linter from a suggestion into a gate.
 {
   "scripts": {
     "lint": "eslint . --cache",
-    "validate": "npm run lint -- --max-warnings 0 && npm run type-check && npm run test"
+    "validate": "pnpm lint --max-warnings 0 && pnpm type-check && pnpm test"
   }
 }
 ```

@@ -141,18 +141,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.3.11
-      - run: bun install --frozen-lockfile
-      - run: bun run type-check
-      - run: bun run lint --max-warnings 0
-      - run: bun run format:check
+      - uses: actions/setup-node@v4
+        with: { node-version: "lts/*" }
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm type-check
+      - run: pnpm lint --max-warnings 0
+      - run: pnpm format:check
       - name: Run installer tests
         if: runner.os != 'Windows'  # POSIX-only installer
-        run: bun run test:install
-      - run: bun run test
+        run: pnpm test:install
+      - run: pnpm test
 
   docker-build:
     runs-on: ubuntu-latest
@@ -200,10 +199,11 @@ test:
   tags:
     - ${OS}
   script:
-    - bun install --frozen-lockfile
-    - bun run type-check
-    - bun run lint --max-warnings 0
-    - bun run test
+    - corepack enable
+    - pnpm install --frozen-lockfile
+    - pnpm type-check
+    - pnpm lint --max-warnings 0
+    - pnpm test
   allow_failure: false  # equivalent to fail-fast: false per-job
 
 docker-build:

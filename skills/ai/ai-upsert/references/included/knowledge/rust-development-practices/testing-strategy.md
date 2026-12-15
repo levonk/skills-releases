@@ -47,7 +47,10 @@ Test observable behavior and properties — monotonicity, round-trips,
 idempotence — not restated constants or mirrored implementation branches
 (`assert_eq!(CHECKPOINTS, [0, 90, 180, 270])` tests nothing). Write a
 failing test before fixing a bug; cover each feature combination and each
-platform-specific path. Assertions carry context so failures read well:
+platform-specific path. Apply the cross-language oracle rules in
+[Meaningful Test Oracles](../cicd-testing-practices/meaningful-test-oracles.md):
+use independent expected values, negative controls, and mutation-sensitive
+assertions. Assertions carry context so failures read well:
 `assert_eq!(got, want, "input {input:?}")`.
 
 ### Mockable I/O
@@ -121,6 +124,8 @@ pub fn setup_test_logger() {
 ## Related Concepts
 
 - [Quality Gates](quality-gates.md) — CI runs all test types
+- [Meaningful Test Oracles](../cicd-testing-practices/meaningful-test-oracles.md) —
+  cross-language anti-tautological oracle rules
 - [Async Patterns](async-patterns.md) — Async test macro pattern
 - [Implementation Idioms](implementation-idioms.md) — context strings in
   assertions

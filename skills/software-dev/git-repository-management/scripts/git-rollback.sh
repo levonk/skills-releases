@@ -61,7 +61,9 @@ probe_devbox() {
 	fi
 	# If cli-tool-discovery says we're already inside a devbox shell, no probe
 	# needed — devbox binaries are on PATH and no wrapper detection is required.
-	if [[ -n "${DEVBOX_SHELL:-}${IN_DEVBOX_SHELL:-}" ]]; then
+	# devbox run/devbox shell currently export DEVBOX_SHELL_ENABLED=1; older
+	# paths used DEVBOX_SHELL or IN_DEVBOX_SHELL.
+	if [[ -n "${DEVBOX_SHELL:-}${IN_DEVBOX_SHELL:-}${DEVBOX_SHELL_ENABLED:-}" ]]; then
 		return 0
 	fi
 	# If no devbox.json up the tree, no point probing.
@@ -106,7 +108,7 @@ probe_devbox() {
 # Resolve the environment wrapper for the current directory.
 # Prints the wrapper prefix (e.g. "devbox run --") or empty if none.
 # Delegates entirely to cli-tool-discovery.sh, which checks "already inside"
-# env vars (DEVBOX_SHELL, MISE_SHELL, FLOX_ACTIVE, DIRENV_DIR, IN_NIX_SHELL)
+# env vars (DEVBOX_SHELL/IN_DEVBOX_SHELL/DEVBOX_SHELL_ENABLED, MISE_SHELL, FLOX_ACTIVE, DIRENV_DIR, IN_NIX_SHELL)
 # and walks up from cwd for config files. No duplicate detection logic here.
 #
 # CACHING: The result is cached in WRAPPER_PREFIX_CACHE for the lifetime of the

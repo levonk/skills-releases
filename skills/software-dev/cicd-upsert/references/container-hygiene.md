@@ -49,10 +49,11 @@ Use `--mount=type=secret`:
 # syntax=docker/dockerfile:1
 FROM node:20 AS build
 WORKDIR /app
-COPY package*.json ./
-RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci
+COPY package.json pnpm-lock.yaml ./
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc pnpm install --frozen-lockfile
 COPY . .
-RUN npm run build
+RUN pnpm build
 ```
 
 ```bash

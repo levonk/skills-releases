@@ -1,12 +1,12 @@
 ---
 name: shell-wrapper
 description: Wrap bash tool calls with an environment wrapper (devbox, mise, flox, direnv, or nix) and rtk before execution. Auto-triggers whenever the bash/shell tool is about to be invoked. Uses cli-tool-discovery.sh to detect the environment wrapper (walks up from cwd looking for devbox.json, .mise.toml, flox.nix, .envrc, flake.nix/shell.nix) and resolve rtk (searches PATH, wrappers, 30+ standard locations, package managers). If a wrapper is detected, prefix the command with the wrapper (e.g. `devbox run --`) so it runs inside the project's environment. Then, if rtk is available and the command is one rtk can optimize (git, gh, ls, read, find, grep, diff, jest, vitest, playwright, pytest, go test, cargo test, rake, rspec, lint, tsc, next build, prettier, cargo build, cargo clippy, ruff, golangci-lint, rubocop, pnpm, pip, bundle, prisma, aws, docker, kubectl, json, deps, env, log, curl, wget, summary, proxy, gain, discover, session, smart, err, test), prefix it with rtk to get token-compressed output (60-90% savings). Even basic shell operations (ls, find, grep, cat, diff) should use rtk when it helps. Use this skill on EVERY bash tool call — the wrapping is cheap and the savings compound. Do NOT trigger on non-bash tools (Read, Grep, Glob, Edit, Write — those bypass the shell), on commands the user explicitly asked to run raw, or on interactive TUI commands (vim, top, htop, tmux, less, more, man) that rtk would break.
-version: 0.1.0
+version: 0.1.1
 user-invocable: true
 disable-model-invocation: true
 date:
   created: "2026-07-13"
-  knowledge-basis: "2026-07-13"
+  knowledge-basis: "2026-12-13"
   last-used: "2026-07-13"
 tags:
   - "shell"
@@ -36,7 +36,7 @@ see-also:
     description: "Detects build systems, package managers, and environment configs (devbox, nix, mise, Swift, Maven, Gradle, etc.) — git-collect.sh in git-repository-management uses this to know which lint/test/build commands to run before and after commits. shell-wrapper wraps those commands with devbox + rtk when they're executed"
   - skill: git-repository-management
     relationship: complement
-    description: "git-collect.sh detects the environment (devbox/mise/nix) and runs quality checks (eslint, npm test, cargo test, pytest) — shell-wrapper can wrap those check commands with rtk for token-compressed output"
+    description: "git-collect.sh detects the environment (devbox/mise/nix) and runs quality checks (eslint, pnpm test, cargo test, pytest) — shell-wrapper can wrap those check commands with rtk for token-compressed output"
 
 ---
 
@@ -157,9 +157,9 @@ When the tool is not found by any of the above methods, the script tries to
 install it via available package managers — searching the repo first before
 attempting install:
 
-- **uv → pip** (special case for `tool == uv`): ensures uv is recorded in
-  devbox.json and falls back to pip/pip3/python3 -m pip for Python package
-  operations.
+- **uv special case** (`tool == uv`): ensures uv is recorded in devbox.json,
+  then continues to nix/manual resolution. The resolver never falls back to
+  pip — Python package operations use uv only.
 - **nix**: if nix is available, searches nixpkgs for `<tool>` (via
   `nix eval nixpkgs#<tool>.meta.mainProgram`). If a package exists, installs
   it via `nix profile install` and rechecks PATH.
@@ -224,8 +224,9 @@ flowchart TD
     RepoRootFound -- "yes" --> FoundRepoRoot["FOUND: path"]
     RepoRootFound -- "no" --> FallbackStart
     FallbackStart --> UvSpecial{"4a. tool == uv?"}
-    UvSpecial -- "yes" --> PipFallback["FALLBACK: pip<br/>(ensure_devbox_package + pip)"]
-    UvSpecial -- "no" --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "yes" --> UvDevbox["ensure_devbox_package(uv)<br/>never fall back to pip"]
+    UvDevbox --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "no" --> NixFallback
     NixFallback -- "found + installed" --> NixRecheck["recheck PATH"]
     NixRecheck --> NixFound{"found?"}
     NixFound -- "yes" --> FoundNix["FOUND: path"]
@@ -251,8 +252,8 @@ flowchart TD
   "wrapper": "",
   "script": "uv run --script",
   "package": "uvx",
-  "fallback": "pip install + python3",
-  "fallback_runner": "python3",
+  "fallback": "",
+  "fallback_runner": "",
   "recommendation": ""
 }
 ```
@@ -263,7 +264,7 @@ flowchart TD
 | `binary_status` | `found` (use `binary_path`), `wrapper` (use `wrapper`), `not_found` (use `fallback`/`recommendation`) |
 | `script` | The runner for inline-metadata scripts (PEP 723). Empty for ecosystems without an equivalent. |
 | `package` | The runner for ad-hoc package execution (`uvx`, `pnpm dlx`, `bunx`, `cargo binstall -y`, `go install`) |
-| `fallback` | The fallback approach when the binary is not found (e.g. `pip install + python3`). Empty if no fallback exists. |
+| `fallback` | The fallback approach when the binary is not found. Empty if no fallback exists; Python has no pip fallback because Python package operations use uv only. |
 | `fallback_runner` | The command to use for the fallback. Empty if no fallback exists. |
 | `recommendation` | When `binary_status` is `not_found`: either "add to devbox.json", "use fallback", or "install manually". Empty otherwise. |
 
@@ -271,7 +272,7 @@ Ecosystem mapping:
 
 | Ecosystem | Binary | Script runner | Package runner | Fallback |
 |-----------|--------|---------------|----------------|----------|
-| `python` | `uv` | `uv run --script` | `uvx` | `pip install + python3` |
+| `python` | `uv` | `uv run --script` | `uvx` | none — install/provision `uv` |
 | `node` (host) | `pnpm` | — | `pnpm dlx` | none (install pnpm) |
 | `node` (container) | `bun` | — | `bunx` | none |
 | `rust` | `cargo` | — | `cargo binstall -y` | `cargo install` |

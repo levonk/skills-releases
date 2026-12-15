@@ -74,14 +74,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install -g agent-browser
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm add -g agent-browser
       - run: agent-browser install
-      - run: npx playwright install --with-deps
+      - run: pnpm exec playwright install --with-deps
       # Start the app (adjust for your project)
-      - run: npm run dev &
-      - run: npx wait-on http://localhost:3000
+      - run: pnpm dev &
+      - run: pnpm dlx wait-on http://localhost:3000
       # Run coverage tests — always runs, no API keys needed
-      - run: npx playwright test tests/ui-coverage/
+      - run: pnpm exec playwright test tests/ui-coverage/
       # Coverage gaps fail the build
       - run: agent-browser close
 
@@ -94,12 +96,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install -g agent-browser
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm add -g agent-browser
       - run: agent-browser install
-      - run: npm install @browserbasehq/stagehand
-      - run: npx playwright install --with-deps
-      - run: npm run dev &
-      - run: npx wait-on http://localhost:3000
+      # Stagehand must already be a devDependency; add it locally with
+      # `pnpm add -D @browserbasehq/stagehand` before enabling this workflow.
+      - run: pnpm exec playwright install --with-deps
+      - run: pnpm dev &
+      - run: pnpm dlx wait-on http://localhost:3000
       # Check for LLM keys — graceful skip if missing
       - name: Detect LLM keys
         id: llm-keys
@@ -112,7 +117,7 @@ jobs:
           fi
       - name: Run usability smoke tests
         if: steps.llm-keys.outputs.has-keys == 'true'
-        run: npx playwright test tests/ux-usability/ --grep @smoke
+        run: pnpm exec playwright test tests/ux-usability/ --grep @smoke
       - name: Skip usability tests (no keys)
         if: steps.llm-keys.outputs.has-keys == 'false'
         run: |
@@ -139,7 +144,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install -g agent-device@latest
+      - run: corepack enable
+      - run: pnpm add -g agent-device@latest
       - run: agent-device doctor
       # Build and install the app (adjust for your project)
       - run: xcodebuild -project MyApp.xcodeproj -scheme MyApp -destination 'platform=iOS Simulator,name=iPhone 16' build
@@ -156,7 +162,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install -g agent-device@latest
+      - run: corepack enable
+      - run: pnpm add -g agent-device@latest
       - run: curl -fsSL https://raw.githubusercontent.com/final-run/finalrun-agent/main/scripts/install.sh | bash
       # Check for LLM keys — graceful skip if missing
       - name: Detect LLM keys
@@ -186,7 +193,7 @@ Coverage tests are fast enough for pre-commit hooks. Usability tests are not
 ```bash
 #!/usr/bin/env bash
 # .husky/pre-commit — run UI coverage tests only
-npx playwright test tests/ui-coverage/ --quiet
+pnpm exec playwright test tests/ui-coverage/ --quiet
 ```
 
 ## Quality Gate Summary

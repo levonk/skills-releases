@@ -111,11 +111,10 @@ across all app Dockerfiles.
 # docker/base.Dockerfile
 FROM node:22-slim AS node-base
 
-# Install pnpm globally — pnpm is the standard package manager (see
-# pnpm-nx-monorepo). Inside a container that uses the pnpm-sidecar shared
-# store, pnpm reads the store from the mounted volume; the binary itself is
-# small and stable.
-RUN npm install -g pnpm
+# Bootstrap pnpm through Corepack rather than npm. Pin the package-manager
+# runtime so base-image builds stay reproducible. Inside a container that uses
+# the pnpm-sidecar shared store, pnpm reads the store from the mounted volume.
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
 
 WORKDIR /app
 ```
@@ -314,9 +313,11 @@ maximum amount of work.
 ### 4. Package Manager and Runtime in Containers — pnpm vs Bun Tradeoff
 
 The existing standard (see [pnpm-nx-monorepo](../typescript-monorepo-best-practices/pnpm-nx-monorepo.md))
-says "use `bunx` inside containers, never install pnpm in a container." This
+scopes the container exception to ad-hoc execution: use `bunx` inside
+containers rather than installing pnpm merely to run one-off packages. This
 remains correct for **standalone app containers** that don't need workspace
-resolution. But for **Nx monorepo Docker builds**, the tradeoff shifts.
+resolution. Build-time dependency installation is a separate axis, and for
+**Nx monorepo Docker builds** the tradeoff shifts.
 
 The decision has two independent axes: **build-time package manager** (what
 installs dependencies) and **runtime** (what executes the app). They can
@@ -421,6 +422,8 @@ volume on first boot.
 ```dockerfile
 # docker/deps.Dockerfile — pnpm-sidecar (simplified from infrahub)
 FROM localnet-base-sidecar:latest AS pnpm-builder
+# Explicit bootstrap exception: use npm once to produce a relocatable pnpm
+# installation for the sidecar archive. Project dependencies still use pnpm.
 RUN --mount=type=cache,target=/var/cache/apk,id=pnpm-sidecar-apk \
     --mount=type=cache,target=/root/.npm,id=pnpm-sidecar-npm \
     apk add nodejs npm zstd tar ca-certificates && \
@@ -549,7 +552,7 @@ reads from the pre-populated store:
 ```dockerfile
 # Builder stage using the pnpm-sidecar shared store
 FROM node:22-slim AS builder
-RUN npm install -g pnpm
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
 WORKDIR /app
 ENV PNPM_HOME=/home/cuser/.local/share/pnpm
 # The pnpm store is mounted from the pnpm-sidecar shared volume at runtime
@@ -580,7 +583,7 @@ NOT mount the pnpm-sidecar volume at runtime — it is self-contained.
 ```dockerfile
 # Builder stage — pnpm-sidecar accelerates the install
 FROM node:22-slim AS builder
-RUN npm install -g pnpm
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
 WORKDIR /app
 ENV PNPM_HOME=/home/cuser/.local/share/pnpm
 # pnpm-sidecar store is mounted here during build (BuildKit cache mount or
@@ -880,8 +883,8 @@ if (process.env.DEV_PLATFORM === 'DOCKER') {
   `--cache-from`/`--cache-to` backends (`type=gha`, `type=registry`, `mode=max`).
 - [buildkit-secrets](/buildkit-secrets.md) — `--mount=type=secret` for npm
   tokens; never bake credentials into layers.
-- [nodejs-in-containers](/nodejs-in-containers.md) — `npm ci --omit=dev`,
-  `NODE_ENV=production`, non-root, `dumb-init`, graceful shutdown.
+- [nodejs-in-containers](/nodejs-in-containers.md) — frozen pnpm production
+  installs, `NODE_ENV=production`, non-root, `dumb-init`, graceful shutdown.
 - [pin-image-digests](/pin-image-digests.md) — pin `FROM` lines by digest for
   reproducible builds.
 - [container-runtime-hardening](/container-runtime-hardening.md) — non-root,

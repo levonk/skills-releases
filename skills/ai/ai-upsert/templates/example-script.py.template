@@ -41,8 +41,8 @@ def devbox_run(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
 
 
 # ---------------------------------------------------------------------------
-# uv detection — prefer uv for PEP 723 scripts; fall back to pip and add uv
-# to the nearest devbox.json when uv is missing.
+# uv detection — use uv for PEP 723 scripts; add uv to the nearest
+# devbox.json when uv is missing. Never fall back to pip.
 # ---------------------------------------------------------------------------
 def _walk_up_find(*patterns: str) -> Path | None:
     """Walk up from cwd looking for any of the given filenames."""
@@ -87,18 +87,13 @@ def _ensure_devbox_uv() -> None:
 
 
 def resolve_uv() -> str | None:
-    """Return the uv command to use, or a pip fallback if uv is missing."""
+    """Return the uv command to use, or None when uv is missing."""
     if shutil.which("uv"):
         return "uv"
-    # Record the need for uv in devbox.json if one exists.
+    # Record the need for uv in devbox.json if one exists. Do not fall back
+    # to pip; callers should remediate the toolchain or report the missing
+    # canonical runner.
     _ensure_devbox_uv()
-    # Fall back to pip if available.
-    if shutil.which("pip3"):
-        return "pip3"
-    if shutil.which("pip"):
-        return "pip"
-    if shutil.which("python3"):
-        return "python3 -m pip"
     return None
 
 
@@ -134,7 +129,8 @@ def main():
     #   if uv_cmd == "uv":
     #       subprocess.run(["uv", "run", "--script", "some-script.py"])
     #   else:
-    #       # uv missing; uv_cmd is a pip command — install deps manually or warn
+    #       # uv missing; remediate the toolchain (usually devbox) or warn —
+    #       # never install dependencies with pip as a fallback
     pass
 
 

@@ -1,7 +1,7 @@
 ---
 type: Practice
 title: Compose Service Dependency Ordering — healthchecks over depends_on alone
-description: depends_on only waits for the container to start, not for the service to be ready; pair it with condition: service_healthy and a healthcheck to avoid startup race conditions.
+description: "depends_on only waits for the container to start, not for the service to be ready; pair it with condition: service_healthy and a healthcheck to avoid startup race conditions."
 tags: [docker, docker-compose, depends-on, healthcheck, service-healthy, pg-isready, startup-order]
 date:
   created: "2026-07-17"
@@ -85,7 +85,7 @@ services:
 
   migrate:
     build: .
-    command: npm run migrate
+    command: pnpm migrate
     depends_on: {db: {condition: service_healthy}}
     restart: "no"
 

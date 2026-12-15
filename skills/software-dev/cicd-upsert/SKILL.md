@@ -1,12 +1,12 @@
 ---
 name: cicd-upsert
 description: Create, audit, and improve CI/CD pipelines with incremental builds, pre-built CI images, security scans, guardrails, versioning, provenance, and deployment validation. CI-provider-agnostic (GitHub Actions default, also GitLab CI, Jenkins, CircleCI, Buildkite, Azure Pipelines). Use when setting up CI/CD from scratch, optimizing slow CI, adding security gates, implementing filtered/incremental builds, publishing pre-built CI container images, adding provenance/SBOM to builds, improving git tagging/versioning hygiene, or aligning devbox/Justfile/CI/deployment tooling versions. Do NOT trigger on general DevOps questions, Kubernetes manifest authoring, Dockerfile writing (use container-image-build), or Ansible playbook writing (use container-service-deploy) — this skill is for the CI/CD pipeline itself, not the things the pipeline deploys.
-version: 1.0.0
+version: 1.0.1
 user-invocable: true
 disable-model-invocation: true
 date:
   created: "2026-07-11"
-  knowledge-basis: "2026-07-11"
+  knowledge-basis: "2026-12-13"
   last-used: "2026-07-11"
 tags:
   - "ci-cd"
@@ -156,9 +156,9 @@ When the tool is not found by any of the above methods, the script tries to
 install it via available package managers — searching the repo first before
 attempting install:
 
-- **uv → pip** (special case for `tool == uv`): ensures uv is recorded in
-  devbox.json and falls back to pip/pip3/python3 -m pip for Python package
-  operations.
+- **uv special case** (`tool == uv`): ensures uv is recorded in devbox.json,
+  then continues to nix/manual resolution. The resolver never falls back to
+  pip — Python package operations use uv only.
 - **nix**: if nix is available, searches nixpkgs for `<tool>` (via
   `nix eval nixpkgs#<tool>.meta.mainProgram`). If a package exists, installs
   it via `nix profile install` and rechecks PATH.
@@ -223,8 +223,9 @@ flowchart TD
     RepoRootFound -- "yes" --> FoundRepoRoot["FOUND: path"]
     RepoRootFound -- "no" --> FallbackStart
     FallbackStart --> UvSpecial{"4a. tool == uv?"}
-    UvSpecial -- "yes" --> PipFallback["FALLBACK: pip<br/>(ensure_devbox_package + pip)"]
-    UvSpecial -- "no" --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "yes" --> UvDevbox["ensure_devbox_package(uv)<br/>never fall back to pip"]
+    UvDevbox --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "no" --> NixFallback
     NixFallback -- "found + installed" --> NixRecheck["recheck PATH"]
     NixRecheck --> NixFound{"found?"}
     NixFound -- "yes" --> FoundNix["FOUND: path"]
@@ -250,8 +251,8 @@ flowchart TD
   "wrapper": "",
   "script": "uv run --script",
   "package": "uvx",
-  "fallback": "pip install + python3",
-  "fallback_runner": "python3",
+  "fallback": "",
+  "fallback_runner": "",
   "recommendation": ""
 }
 ```
@@ -262,7 +263,7 @@ flowchart TD
 | `binary_status` | `found` (use `binary_path`), `wrapper` (use `wrapper`), `not_found` (use `fallback`/`recommendation`) |
 | `script` | The runner for inline-metadata scripts (PEP 723). Empty for ecosystems without an equivalent. |
 | `package` | The runner for ad-hoc package execution (`uvx`, `pnpm dlx`, `bunx`, `cargo binstall -y`, `go install`) |
-| `fallback` | The fallback approach when the binary is not found (e.g. `pip install + python3`). Empty if no fallback exists. |
+| `fallback` | The fallback approach when the binary is not found. Empty if no fallback exists; Python has no pip fallback because Python package operations use uv only. |
 | `fallback_runner` | The command to use for the fallback. Empty if no fallback exists. |
 | `recommendation` | When `binary_status` is `not_found`: either "add to devbox.json", "use fallback", or "install manually". Empty otherwise. |
 
@@ -270,7 +271,7 @@ Ecosystem mapping:
 
 | Ecosystem | Binary | Script runner | Package runner | Fallback |
 |-----------|--------|---------------|----------------|----------|
-| `python` | `uv` | `uv run --script` | `uvx` | `pip install + python3` |
+| `python` | `uv` | `uv run --script` | `uvx` | none — install/provision `uv` |
 | `node` (host) | `pnpm` | — | `pnpm dlx` | none (install pnpm) |
 | `node` (container) | `bun` | — | `bunx` | none |
 | `rust` | `cargo` | — | `cargo binstall -y` | `cargo install` |

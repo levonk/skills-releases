@@ -441,7 +441,7 @@ if command -v devbox >/dev/null 2>&1; then
 fi
 
 # Project-specific environment
-export PROJECT_NAME="$(basename "$PWD)"
+export PROJECT_NAME="$(basename "$PWD")"
 export PROJECT_PATH="$PWD"
 
 # Watch for changes
@@ -883,10 +883,12 @@ EOF
 # Create Python justfile
 create_python_justfile() {
 	local systems="$1"
-	local install_cmd="pip install"
+	local install_cmd='if [ -f pyproject.toml ]; then uv sync; elif [ -f requirements.txt ]; then uv venv --allow-existing .venv && uv pip install -r requirements.txt; else uv venv --allow-existing .venv && echo "No Python dependency manifest found; add dependencies with uv add or uv pip install"; fi'
+	local runner="uv run"
 
 	if echo "$systems" | grep -q "poetry"; then
 		install_cmd="poetry install"
+		runner="poetry run"
 	fi
 
 	log_info "Creating Python justfile"
@@ -912,39 +914,39 @@ clean:
 
 # Development server (if applicable)
 dev:
-    python -m uvicorn main:app --reload || python main.py
+    $runner python -m uvicorn main:app --reload || $runner python main.py
 
 # Build package
 build:
-    python -m build
+    $runner python -m build
 
 # Run tests
 test:
-    python -m pytest
+    $runner python -m pytest
 
 # Run tests with coverage
 test-coverage:
-    python -m pytest --cov=. --cov-report=html
+    $runner python -m pytest --cov=. --cov-report=html
 
 # Run linting
 lint:
-    python -m ruff check . || python -m flake8 .
+    $runner python -m ruff check . || $runner python -m flake8 .
 
 # Run linting and fix
 lint-fix:
-    python -m ruff check . --fix || python -m black .
+    $runner python -m ruff check . --fix || $runner python -m black .
 
 # Type checking
 typecheck:
-    python -m mypy . || echo "MyPy not configured"
+    $runner python -m mypy . || echo "MyPy not configured"
 
 # Format code
 format:
-    python -m black . || python -m ruff format .
+    $runner python -m black . || $runner python -m ruff format .
 
 # Security audit
 audit:
-    python -m bandit -r . || echo "Bandit not installed"
+    $runner python -m bandit -r . || echo "Bandit not installed"
 
 # Bootstrap project
 bootstrap:
@@ -1200,8 +1202,10 @@ generate_devbox_json() {
 			language_packages="$language_packages, \"clap\", \"structopt\""
 		fi
 
-	elif echo "$DETECTED_BUILD_SYSTEMS" | grep -q "poetry\|python"; then
+	elif echo "$DETECTED_BUILD_SYSTEMS" | grep -q "poetry"; then
 		language_packages='"python3", "poetry", "black", "ruff", "mypy", "pytest"'
+	elif echo "$DETECTED_BUILD_SYSTEMS" | grep -q "python"; then
+		language_packages='"python3", "uv", "black", "ruff", "mypy", "pytest"'
 
 		# Add web-specific tooling for Python web applications
 		if [[ "$DETECTED_APP_TYPE" == "web" ]] || [[ "$DETECTED_PROJECT_TYPE" == *"fullstack-web"* ]] || [[ "$DETECTED_PROJECT_TYPE" == *"api-service"* ]]; then
@@ -1331,8 +1335,10 @@ EOF
 		echo "	pnpm install" >>justfile
 	elif echo "$detected_systems" | grep -q "cargo\|rust"; then
 		echo "	cargo build" >>justfile
-	elif echo "$detected_systems" | grep -q "poetry\|python"; then
+	elif echo "$detected_systems" | grep -q "poetry"; then
 		echo "	poetry install" >>justfile
+	elif echo "$detected_systems" | grep -q "python"; then
+		echo "	if [ -f pyproject.toml ]; then uv sync; elif [ -f requirements.txt ]; then uv venv --allow-existing .venv && uv pip install -r requirements.txt; else uv venv --allow-existing .venv; fi" >>justfile
 	elif echo "$detected_systems" | grep -q "go\|golang"; then
 		echo "	go mod download" >>justfile
 		echo "	go mod tidy" >>justfile
@@ -1351,8 +1357,10 @@ EOF
 		echo "	pnpm run build" >>justfile
 	elif echo "$detected_systems" | grep -q "cargo\|rust"; then
 		echo "	cargo build --release" >>justfile
-	elif echo "$detected_systems" | grep -q "poetry\|python"; then
+	elif echo "$detected_systems" | grep -q "poetry"; then
 		echo "	poetry build" >>justfile
+	elif echo "$detected_systems" | grep -q "python"; then
+		echo "	uv build" >>justfile
 	elif echo "$detected_systems" | grep -q "go\|golang"; then
 		echo "	go build ./..." >>justfile
 	elif echo "$detected_systems" | grep -q "maven\|gradle"; then
@@ -1366,8 +1374,10 @@ EOF
 		echo "	pnpm test" >>justfile
 	elif echo "$detected_systems" | grep -q "cargo\|rust"; then
 		echo "	cargo test" >>justfile
-	elif echo "$detected_systems" | grep -q "poetry\|python"; then
+	elif echo "$detected_systems" | grep -q "poetry"; then
 		echo "	poetry run pytest" >>justfile
+	elif echo "$detected_systems" | grep -q "python"; then
+		echo "	uv run pytest" >>justfile
 	elif echo "$detected_systems" | grep -q "go\|golang"; then
 		echo "	go test ./..." >>justfile
 	elif echo "$detected_systems" | grep -q "maven\|gradle"; then
@@ -1381,8 +1391,10 @@ EOF
 		echo "	pnpm run dev" >>justfile
 	elif echo "$detected_systems" | grep -q "cargo\|rust"; then
 		echo "	cargo run" >>justfile
-	elif echo "$detected_systems" | grep -q "poetry\|python"; then
+	elif echo "$detected_systems" | grep -q "poetry"; then
 		echo "	poetry run python -m src || poetry run python main.py" >>justfile
+	elif echo "$detected_systems" | grep -q "python"; then
+		echo "	uv run python -m src || uv run python main.py" >>justfile
 	elif echo "$detected_systems" | grep -q "go\|golang"; then
 		echo "	go run ./cmd/... || go run ./..." >>justfile
 	elif echo "$detected_systems" | grep -q "maven\|gradle"; then
@@ -1396,8 +1408,10 @@ EOF
 		echo "	pnpm run lint" >>justfile
 	elif echo "$detected_systems" | grep -q "cargo\|rust"; then
 		echo "	cargo clippy -- -D warnings" >>justfile
-	elif echo "$detected_systems" | grep -q "poetry\|python"; then
+	elif echo "$detected_systems" | grep -q "poetry"; then
 		echo "	poetry run ruff check . || poetry run flake8 ." >>justfile
+	elif echo "$detected_systems" | grep -q "python"; then
+		echo "	uv run ruff check . || uv run flake8 ." >>justfile
 	elif echo "$detected_systems" | grep -q "go\|golang"; then
 		echo "	golangci-lint run || go vet ./..." >>justfile
 	elif echo "$detected_systems" | grep -q "maven\|gradle"; then
@@ -1408,11 +1422,13 @@ EOF
 	# typecheck_impl
 	echo "typecheck_impl:" >>justfile
 	if echo "$detected_systems" | grep -q "pnpm\|npm\|yarn\|bun"; then
-		echo "	pnpm run typecheck || pnpm run tsc --noEmit" >>justfile
+		echo "	pnpm run typecheck || pnpm exec tsc --noEmit" >>justfile
 	elif echo "$detected_systems" | grep -q "cargo\|rust"; then
 		echo "	cargo check" >>justfile
-	elif echo "$detected_systems" | grep -q "poetry\|python"; then
+	elif echo "$detected_systems" | grep -q "poetry"; then
 		echo "	poetry run mypy . || echo \"MyPy not configured\"" >>justfile
+	elif echo "$detected_systems" | grep -q "python"; then
+		echo "	uv run mypy . || echo \"MyPy not configured\"" >>justfile
 	elif echo "$detected_systems" | grep -q "go\|golang"; then
 		echo "	go build ./..." >>justfile
 	elif echo "$detected_systems" | grep -q "maven\|gradle"; then

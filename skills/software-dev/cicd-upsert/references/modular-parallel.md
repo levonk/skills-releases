@@ -34,7 +34,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "${{ inputs.python-version }}" }
-      - run: pip install -e . pytest pytest-cov
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: latest-known
+          require-checksums: true
+      - run: uv pip install --system -e . pytest pytest-cov
       - run: pytest --cov=src --cov-report=xml
       - uses: codecov/codecov-action@v4
         with: { token: "${{ secrets.codecov-token }}" }

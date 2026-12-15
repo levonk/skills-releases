@@ -13,8 +13,8 @@ the Python services ADR and the PEP 723 ecosystem.
 ## Concepts
 
 * [Overview](overview.md) - Synthesis of the full Python services practice set
-* [standalone-scripts](standalone-scripts.md) - PEP 723 inline script metadata with `uv run --script`; decision tree for script vs. package vs. service; cli-tool-discovery for `uv` with pip fallback
-* [pyproject-toml-manifest](pyproject-toml-manifest.md) - pyproject.toml as single source of truth; requirements.txt deprecated
+* [standalone-scripts](standalone-scripts.md) - PEP 723 inline script metadata with `uv run --script`; decision tree for script vs. package vs. service; cli-tool-discovery for `uv`; no pip fallback
+* [pyproject-toml-manifest](pyproject-toml-manifest.md) - pyproject.toml as single source of truth; uv package mutation commands (`uv pip install`/`uv pip uninstall`); requirements.txt deprecated
 * [fastapi-service-layout](fastapi-service-layout.md) - Standard FastAPI service layout with app/, tests/, Dockerfile, Makefile
 * [python-package-layout](python-package-layout.md) - Non-service library layout with src/ and tests/
 * [docker-standards](docker-standards.md) - Multi-stage builds on base-alpine, non-root user, PUID/PGID/TZ/PORT env vars

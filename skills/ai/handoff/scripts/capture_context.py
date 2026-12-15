@@ -27,8 +27,8 @@ from pathlib import Path
 # Probes: lookups (brew list, mise which, rtk rewrite) — short.
 # Installs: network fetches (not currently used in Python include, but
 # available for callers that need it).
-_PROBE_TIMEOUT = float(os.environ.get("CLTOOL_PROBE_TIMEOUT_SECS", "160"))
-_INSTALL_TIMEOUT = float(os.environ.get("CLTOOL_INSTALL_TIMEOUT_SECS", "160"))
+_PROBE_TIMEOUT = float(os.environ.get("CLTOOL_PROBE_TIMEOUT_SECS", "30"))
+_INSTALL_TIMEOUT = float(os.environ.get("CLTOOL_INSTALL_TIMEOUT_SECS", "45"))
 
 
 def _walk_up_find(*patterns: str) -> Path | None:
@@ -41,10 +41,25 @@ def _walk_up_find(*patterns: str) -> Path | None:
     return None
 
 
+def _in_devbox_environment() -> bool:
+    """Return True when running inside devbox run/devbox shell.
+
+    devbox currently exports DEVBOX_SHELL_ENABLED=1 (and usually
+    IN_NIX_SHELL=impure); older shell paths used DEVBOX_SHELL or
+    IN_DEVBOX_SHELL. Accept all three so nested `devbox run` probes are not
+    attempted from inside an already-active devbox environment.
+    """
+    return bool(
+        os.environ.get("DEVBOX_SHELL")
+        or os.environ.get("IN_DEVBOX_SHELL")
+        or os.environ.get("DEVBOX_SHELL_ENABLED")
+    )
+
+
 def _detect_wrapper() -> str | None:
     """Detect an environment wrapper for the current directory. Returns the wrapper prefix or None."""
     # Already inside a wrapper shell — skip (single source of truth for env vars)
-    if os.environ.get("DEVBOX_SHELL") or os.environ.get("IN_DEVBOX_SHELL"):
+    if _in_devbox_environment():
         return None
     if os.environ.get("MISE_SHELL"):
         return None
@@ -67,9 +82,11 @@ def _detect_wrapper() -> str | None:
     if shutil.which("flox") and _walk_up_find("flox.nix"):
         return "flox activate --"
 
-    # direnv
-    if shutil.which("direnv") and _walk_up_find(".envrc"):
-        return "direnv export &&"
+    # direnv is intentionally not emitted as a wrapper prefix. Activation is
+    # eval-based (`eval "$(direnv export bash)"`), not prefix-based, so callers
+    # cannot execute `direnv export && <tool>` as a normal subprocess prefix.
+    # Inside direnv, tools are already on PATH and the DIRENV_DIR check above
+    # suppresses wrapper detection.
 
     # nix
     if shutil.which("nix"):
@@ -224,7 +241,6 @@ def resolve_tool(tool: str) -> dict:
     Return values:
         {"status": "found", "path": "/usr/local/bin/go"}
         {"status": "wrapper", "wrapper": "devbox run --"}
-        {"status": "fallback", "fallback": "pip", "runner": "..."}
         {"status": "not_found"}
     """
     # 1. Already on PATH?
@@ -299,26 +315,10 @@ def resolve_tool(tool: str) -> dict:
             if candidate.is_file() and os.access(candidate, os.X_OK):
                 return {"status": "found", "path": str(candidate)}
 
-    # 6. uv fallback: ensure uv is recorded in devbox.json, then fall back to pip.
+    # 6. uv special case: ensure uv is recorded in devbox.json when missing.
+    # Never fall back to pip — Python package operations use uv only.
     if tool == "uv":
         ensure_devbox_package("uv")
-        pip_cmd = None
-        if shutil.which("pip3"):
-            pip_cmd = "pip3"
-        elif shutil.which("pip"):
-            pip_cmd = "pip"
-        elif shutil.which("python3"):
-            pip_cmd = "python3 -m pip"
-        if pip_cmd:
-            return {
-                "status": "fallback",
-                "fallback": "pip",
-                "runner": pip_cmd,
-                "message": (
-                    "uv not found; pip is available as a fallback for Python "
-                    f"package operations. Consider installing uv with '{pip_cmd} install --user uv'."
-                ),
-            }
 
     return {"status": "not_found"}
 
@@ -335,14 +335,9 @@ def run_tool(tool: str, args: list[str], **kwargs) -> subprocess.CompletedProces
     if status == "found":
         return subprocess.run([result["path"], *args], **kwargs)
     elif status == "fallback":
-        if tool == "uv" and result.get("fallback") == "pip":
-            runner = result.get("runner", "pip3")
-            print(f"[cli-tool-discovery] uv not found; installing uv via {runner}", file=sys.stderr)
-            subprocess.run([*runner.split(), "install", "--user", "uv"], check=False)
-            if shutil.which("uv"):
-                return subprocess.run(["uv", *args], **kwargs)
-            raise FileNotFoundError(f"uv could not be installed; {runner} is available as fallback")
-        raise FileNotFoundError(f"Tool not found: {tool}")
+        raise FileNotFoundError(
+            f"Tool not found: {tool}; fallback resolution is not executable — install the canonical tool"
+        )
     elif status == "wrapper":
         wrapper = result["wrapper"]
         if wrapper == "devbox run --":
@@ -351,13 +346,6 @@ def run_tool(tool: str, args: list[str], **kwargs) -> subprocess.CompletedProces
             return subprocess.run(["mise", "exec", "--", tool, *args], **kwargs)
         elif wrapper == "flox activate --":
             return subprocess.run(["flox", "activate", "--", tool, *args], **kwargs)
-        elif wrapper == "direnv export &&":
-            # direnv needs eval — fall back to running direnv export then the tool
-            export = subprocess.run(
-                ["direnv", "export", "bash"], capture_output=True, text=True
-            )
-            # Can't easily eval in Python; just run the tool and hope PATH is set
-            return subprocess.run([tool, *args], **kwargs)
         elif wrapper == "nix develop --command":
             return subprocess.run(["nix", "develop", "--command", tool, *args], **kwargs)
         elif wrapper == "nix-shell --run":
@@ -378,14 +366,9 @@ def run_tool_exec(tool: str, args: list[str]) -> None:
     if status == "found":
         os.execv(result["path"], [tool, *args])
     elif status == "fallback":
-        if tool == "uv" and result.get("fallback") == "pip":
-            runner = result.get("runner", "pip3")
-            print(f"[cli-tool-discovery] uv not found; installing uv via {runner}", file=sys.stderr)
-            subprocess.run([*runner.split(), "install", "--user", "uv"], check=False)
-            if shutil.which("uv"):
-                os.execvp("uv", ["uv", *args])
-            raise FileNotFoundError(f"uv could not be installed; {runner} is available as fallback")
-        raise FileNotFoundError(f"Tool not found: {tool}")
+        raise FileNotFoundError(
+            f"Tool not found: {tool}; fallback resolution is not executable — install the canonical tool"
+        )
     elif status == "wrapper":
         wrapper = result["wrapper"]
         if wrapper == "devbox run --":
@@ -394,8 +377,6 @@ def run_tool_exec(tool: str, args: list[str]) -> None:
             os.execvp("mise", ["mise", "exec", "--", tool, *args])
         elif wrapper == "flox activate --":
             os.execvp("flox", ["flox", "activate", "--", tool, *args])
-        elif wrapper == "direnv export &&":
-            os.execvp(tool, [tool, *args])
         elif wrapper == "nix develop --command":
             os.execvp("nix", ["nix", "develop", "--command", tool, *args])
         elif wrapper == "nix-shell --run":
@@ -485,8 +466,8 @@ _RUNNER_MAP = {
         "binary": "uv",
         "script": "uv run --script",
         "package": "uvx",
-        "fallback": "pip install + python3",
-        "fallback_runner": "python3",
+        "fallback": "",
+        "fallback_runner": "",
     },
     "node": {
         # node is special: the binary and package runner depend on container vs host.
@@ -543,8 +524,7 @@ def resolve_runner(ecosystem: str) -> dict:
     binary = spec["binary"]
     result = resolve_tool(binary)
     binary_status = result["status"]
-    # The bash version treats FALLBACK (uv→pip) as not_found for runner purposes;
-    # the caller uses fallback/fallback_runner instead of the binary.
+    # No package-operation fallback is executable for runner purposes.
     if binary_status == "fallback":
         binary_status = "not_found"
 

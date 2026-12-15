@@ -129,7 +129,7 @@ jo name=John $(jo address street="123 Main" city="NYC")
 **Installation**:
 ```bash
 # npm
-npm install -g dot-json
+pnpm add -g dot-json
 
 # Cargo
 cargo install dot-json
@@ -265,7 +265,7 @@ brew install comby
 **Installation**:
 ```bash
 # npm
-npm install -g ast-grep
+pnpm add -g @ast-grep/cli
 
 # Cargo
 cargo install ast-grep
@@ -408,7 +408,7 @@ guilt-pop -a
 **Installation**:
 ```bash
 # pip
-pip install jinja2-cli
+uv tool install jinja2-cli
 
 # Package managers
 sudo apt install python3-jinja2

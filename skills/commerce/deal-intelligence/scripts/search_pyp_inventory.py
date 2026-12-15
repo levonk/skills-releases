@@ -115,7 +115,7 @@ def get_yards(max_distance: int) -> list[dict[str, Any]]:
 def fetch_yard_inventory(yard: dict[str, Any], domain: str = PRIMARY_DOMAIN) -> str | None:
     """Fetch a yard's inventory page HTML."""
     if requests is None:
-        print("ERROR: requests not installed. Run: uv pip install requests", file=sys.stderr)
+        print("ERROR: requests not installed. Run through uv script metadata: uv run --script scripts/search_pyp_inventory.py", file=sys.stderr)
         return None
 
     slug = f"{yard['name'].lower().replace(' ', '-')}-{yard['id']}"
@@ -139,7 +139,7 @@ def parse_inventory_html(
     """Parse inventory HTML for vehicle matches."""
     matches: list[VehicleMatch] = []
     if BeautifulSoup is None:
-        print("ERROR: beautifulsoup4 not installed. Run: uv pip install beautifulsoup4", file=sys.stderr)
+        print("ERROR: beautifulsoup4 not installed. Run through uv script metadata: uv run --script scripts/search_pyp_inventory.py", file=sys.stderr)
         return matches
 
     soup = BeautifulSoup(html, "html.parser")

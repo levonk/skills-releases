@@ -2,7 +2,7 @@
 type: Practice
 title: Layer Cache Order — the Onion Model
 description: Order Dockerfile layers from least-frequently-changed (deps) to most-frequently-changed (app code) so code edits don't invalidate dependency install layers.
-tags: [docker, dockerfile, cache, layers, build-time, npm-ci]
+tags: [docker, dockerfile, cache, layers, build-time, pnpm, uv]
 date:
   created: "2026-07-17"
   knowledge-basis: "2026-07-17"
@@ -26,8 +26,8 @@ edit invalidates the dependency-install layer and triggers a full cold rebuild.
 
 ## Symptoms
 
-- Changing one character in `console.log("hello")` triggers `npm ci` / `pip
-  install` / `go mod download` to re-run from scratch.
+- Changing one character in `console.log("hello")` triggers `pnpm install` /
+  `uv pip install` / `go mod download` to re-run from scratch.
 - Build times are constant regardless of how small the change is.
 - CI accumulates hours of avoidable build time.
 
@@ -55,24 +55,25 @@ FROM node:slim
 WORKDIR /app
 
 # 1. Manifests first — rarely change
-COPY package.json package-lock.json ./
+COPY package.json pnpm-lock.yaml ./
 
 # 2. Install deps — cached unless manifests change
-RUN npm ci
+RUN corepack enable && corepack prepare pnpm@11.17.0 --activate && pnpm install --frozen-lockfile
 
 # 3. App source last — changes often, doesn't invalidate step 2
 COPY . .
-CMD ["npm", "start"]
+CMD ["pnpm", "start"]
 ```
 
 ### Corrected Python Dockerfile
 
 ```dockerfile
 FROM python:3-slim
+COPY --from=ghcr.io/astral-sh/uv:0.11.25 /uv /uvx /bin/
 WORKDIR /app
 
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN uv pip install --system --no-cache -r requirements.txt
 
 COPY . .
 CMD ["python", "main.py"]
@@ -88,4 +89,4 @@ See [multi-stage-builds](/multi-stage-builds.md) — the builder stage copies
 - [build-context-hygiene](/build-context-hygiene.md) — `COPY . .` is safe once
   the build context is filtered.
 - [dockerfile-linting](/dockerfile-linting.md) — `hadolint` flags
-  `npm install` vs `npm ci` and other layer-order smells.
+  non-canonical package-manager commands and other layer-order smells.

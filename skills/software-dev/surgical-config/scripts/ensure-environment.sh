@@ -102,19 +102,19 @@ install_tool() {
 			return 1
 		fi
 		;;
-	"npm")
-		if command -v npm >/dev/null 2>&1; then
-			npm install -g "$tool"
+  "pnpm")
+    if command -v pnpm >/dev/null 2>&1; then
+      pnpm add -g "$tool"
 		else
-			log_error "npm not available for $tool installation"
+      log_error "pnpm not available for $tool installation"
 			return 1
 		fi
 		;;
-	"pip")
-		if command -v pip3 >/dev/null 2>&1; then
-			pip3 install "$tool"
+  "uv")
+    if command -v uv >/dev/null 2>&1; then
+      uv tool install "$tool"
 		else
-			log_error "pip3 not available for $tool installation"
+      log_error "uv not available for $tool installation"
 			return 1
 		fi
 		;;
@@ -134,10 +134,10 @@ install_tool() {
 			install_tool "$tool" "apt"
 		elif command -v cargo >/dev/null 2>&1 && [[ "$tool" == "sd" ]]; then
 			install_tool "$tool" "cargo"
-		elif command -v npm >/dev/null 2>&1 && [[ "$tool" == "dot-json" ]]; then
-			install_tool "$tool" "npm"
-		elif command -v pip3 >/dev/null 2>&1 && [[ "$tool" == "jinja2-cli" ]]; then
-			install_tool "$tool" "pip"
+    elif command -v pnpm >/dev/null 2>&1 && [[ "$tool" == "dot-json" ]]; then
+      install_tool "$tool" "pnpm"
+    elif command -v uv >/dev/null 2>&1 && [[ "$tool" == "jinja2-cli" ]]; then
+      install_tool "$tool" "uv"
 		elif command -v go >/dev/null 2>&1 && [[ "$tool" == "yq-go" ]]; then
 			install_tool "github.com/mikefarah/yq/v4" "go"
 		else

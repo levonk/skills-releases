@@ -3,7 +3,7 @@
 
 # Skills: the script is materialized into scripts/cli-tool-discovery.sh at build time
 
-> Category: **execution** · Status: ready · Version: 1.0.0
+> Category: **execution** · Status: ready · Version: 1.0.1
 
 Comprehensive code quality validation supporting multiple languages with linting, formatting, testing, and security scanning. Use when needing to validate code quality before commits, in CI pipelines, during development workflow, or running lint/test/security checks. Triggers on 'validate code', 'quality check', 'run linter', 'run tests', 'security scan', or 'code quality'.
 
@@ -13,7 +13,7 @@ Comprehensive code quality validation supporting multiple languages with linting
 |-------|-------|
 | Name | `code-quality-validation` |
 | Category | `execution` |
-| Version | `1.0.0` |
+| Version | `1.0.1` |
 | Status | `ready` |
 | Owner | https://github.com/levonk |
 
@@ -34,4 +34,4 @@ Comprehensive code quality validation supporting multiple languages with linting
 
 - **Full skill**: [`skills/execution/code-quality-validation/SKILL.md`](skills/execution/code-quality-validation/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T17:00:32Z
+- **Generated**: 2026-12-15T22:55:39Z

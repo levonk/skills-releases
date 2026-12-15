@@ -2,6 +2,16 @@
 
 ## 2026-12-13
 
+* **Update**: Corrected the CI integration reference to use canonical pnpm
+  commands instead of npm/npx forms: `pnpm install --frozen-lockfile`,
+  `pnpm add -g` for CI CLI installation, `pnpm add -D` as the local dependency
+  addition command, `pnpm dev`, `pnpm exec` for workspace binaries, and
+  `pnpm dlx` for ad-hoc `wait-on`. Stagehand is now treated as a committed
+  devDependency rather than a package mutated during CI.
+* **Version**: Bumped from 1.1.0 to 1.1.1.
+
+## 2026-12-13
+
 * **Update**: Integrated the new
   [UI Property-Based Testing](../../../knowledge/cicd-testing-practices/ui-property-based-testing.md)
   knowledge concept as a complementary exploratory layer. The skill still

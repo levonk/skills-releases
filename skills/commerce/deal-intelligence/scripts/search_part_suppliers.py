@@ -96,7 +96,7 @@ class SupplierMatch:
 def search_supplier(supplier: dict[str, str], part_number: str) -> list[SupplierMatch]:
     """Search a single supplier for a part number."""
     if requests is None:
-        print("ERROR: requests not installed. Run: uv pip install requests", file=sys.stderr)
+        print("ERROR: requests not installed. Run through uv script metadata: uv run --script scripts/search_part_suppliers.py", file=sys.stderr)
         return []
 
     # Search with quoted part number for exact match
@@ -112,7 +112,7 @@ def search_supplier(supplier: dict[str, str], part_number: str) -> list[Supplier
 
     matches: list[SupplierMatch] = []
     if BeautifulSoup is None:
-        print("ERROR: beautifulsoup4 not installed. Run: uv pip install beautifulsoup4", file=sys.stderr)
+        print("ERROR: beautifulsoup4 not installed. Run through uv script metadata: uv run --script scripts/search_part_suppliers.py", file=sys.stderr)
         return matches
 
     soup = BeautifulSoup(resp.text, "html.parser")

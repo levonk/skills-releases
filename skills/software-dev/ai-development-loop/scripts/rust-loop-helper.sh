@@ -77,7 +77,7 @@ run_command() {
 	case "$env" in
 	"direnv")
 		log_info "Running with direnv: $*"
-		direnv exec "$@"
+		direnv exec . "$@"
 		;;
 	"devbox")
 		log_info "Running with devbox: $*"
@@ -106,7 +106,7 @@ command_exists_in_env() {
 
 	case "$env" in
 	"direnv")
-		direnv exec -- command -v "$cmd" &>/dev/null
+		direnv exec . command -v "$cmd" &>/dev/null
 		;;
 	"devbox")
 		devbox run -- command -v "$cmd" &>/dev/null

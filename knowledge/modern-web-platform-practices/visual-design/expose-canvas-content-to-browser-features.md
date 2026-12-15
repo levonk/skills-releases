@@ -438,7 +438,7 @@ Use the following polyfill script to mimic the HTML-in-Canvas API in browsers th
 
 ```
 # Install
-npm install three-html-render
+pnpm add three-html-render
 ```
 
 ```

@@ -1580,7 +1580,7 @@ The `#!/usr/bin/env -S uv run --script` shebang makes the script directly execut
 4. **Devbox + rtk detection** — keep the existing detection wrappers (see `references/script-execution-standards.md`). The PEP 723 header is additive; it does not replace devbox/rtk patterns.
 5. **Quiet by default, `--verbose` / `--dry-run`** — follow the script output contract from `references/anatomy.md`.
 6. **Type hints + `if __name__ == "__main__":`** — keep the `main()` entry point so the script is importable for testing.
-7. **No inline `pip install` / `subprocess` env mutation** — `uv run` handles environment provisioning; scripts should not modify their own environment.
+7. **No inline `pip install` / `subprocess` env mutation** — `uv run` handles environment provisioning; scripts should not modify their own environment. When a pip-compatible environment mutation is genuinely required outside the script, first create/reuse the project virtualenv with `uv venv --allow-existing .venv`, then use `uv pip install <pkg>` / `uv pip uninstall <pkg>`; never bare `pip`.
 8. **Modern type hint syntax (PEP 604/585)** — use built-in generics (`list[str]`, `dict[str, int]`) and union syntax (`X | Y`, `X | None`). Never import `List`, `Dict`, `Union`, `Optional` from `typing`. Use `type` statement (PEP 695) for aliases on Python 3.12+.
 9. **`pathlib.Path` over `os.path`** — use `Path` for all filesystem paths: `Path("foo") / "bar"`, `path.exists()`, `path.read_text()`. Reserve `os` for `os.environ` and `os.path.isfile` in detection guards.
 10. **Specific exceptions, no bare `except:`** — catch concrete exception types (`except FileNotFoundError`, `except json.JSONDecodeError`). Use `except Exception` only at top-level boundaries with `logging.exception()` or `sys.exit(1)`. Never swallow errors silently.
@@ -2152,8 +2152,9 @@ is warranted.
 |----------|---------|-----|-----------|------------|
 | build | Build orchestrator | **Nx** | Turborepo, Bazel, Pants | — |
 | build | Task runner | **just** (justfile) | Makefiles, npm scripts, custom shell scripts | — |
-| build | Development environment (system tools) | **devbox** (Nix-backed) + direnv | brew/apt/system npm/pip for system tools, raw Nix flakes, mise | Language-native package managers (pnpm/cargo/uv/pip) remain canonical for language libraries — never install language deps via devbox |
+| build | Development environment (system tools) | **devbox** (Nix-backed) + direnv | brew/apt/system npm/pip for system tools, raw Nix flakes, mise | Language-native package managers (pnpm/cargo/uv) remain canonical for language libraries — never install language deps via devbox |
 | node | Package manager | **pnpm** | npm, yarn, bun | — |
+| node | Dependency mutation, install, and scripts | **`pnpm add <pkg>`** / **`pnpm add -D <pkg>`** / **`pnpm remove <pkg>`** / **`pnpm install`** / **`pnpm <script>`** | `npm install <pkg>`, `npm uninstall <pkg>`, `npm ci`, `npm run <script>` | Translate upstream npm docs before copying them. See `dev-environment-practices/package-manager-command-discipline.md` |
 | node | External dependency version management (monorepo) | **`catalog:` protocol** (versions centralized in `pnpm-workspace.yaml`, `catalogMode: strict`) | Hardcoded version ranges duplicated across sub-package `package.json` files, `"*"` (resolves to latest registry release — does NOT inherit from root) | `workspace:*` remains for internal workspace packages; `catalog:` is for external registry deps. See `typescript-monorepo-best-practices/pnpm-nx-monorepo.md` |
 | node | Ad-hoc package execution (host / pnpm workspace) | **`pnpm dlx <pkg>`** (for packages not installed) or **`pnpm exec <cmd>`** (for workspace-installed binaries) | `npx`, `bunx`, `yarn dlx`, `bun x` | None — `pnpm dlx`/`pnpm exec` always, even when contributing to upstream projects that use a different package manager |
 | node | Test runner (TypeScript) | **Vitest** | Jest, Mocha/Chai, Playwright Test Runner | Playwright is still used for E2E browser automation — just not as the primary test runner |
@@ -2163,7 +2164,8 @@ is warranted.
 | node | Linter | **ESLint** (`@antfu/eslint-config` + `@job-aide/tools-lint-eslint-config`) | Biome, XO | — |
 | node | Formatter | **ESLint stylistic rules** (via antfu) — no separate formatter | Prettier, Biome | — |
 | node | ORM (TypeScript) | **Drizzle ORM** | Prisma, Kysely, raw SQL | — |
-| python | Ad-hoc package execution (Python, packages) | **`uvx <pkg>`** | `pip install` at runtime, `python -m pip install` in scripts, `pipx run` | Use `uvx` for one-off package execution; `uv run --script` for PEP 723 inline-metadata scripts. When `uv` is not on PATH, resolve via `cli-tool-discovery.sh --runner python` and follow the `recommendation` (add to devbox.json, or fall back to `pip install` + `python3` when no `devbox.json` exists) |
+| python | Ad-hoc package execution (Python, packages) | **`uvx <pkg>`** | `pip install` at runtime, `python -m pip install` in scripts, `pipx run` | Use `uvx` for one-off package execution; `uv run --script` for PEP 723 inline-metadata scripts. When `uv` is not on PATH inside a managed project, fix the toolchain path (usually devbox) rather than silently falling back to bare pip |
+| python | Pip-compatible environment mutation | **`uv pip install <pkg>`** / **`uv pip uninstall <pkg>`** | `pip install <pkg>`, `python -m pip install <pkg>`, `pip uninstall <pkg>` | Lower-level interface for explicitly managed virtualenvs. For uv-managed pyproject projects, prefer `uv add`/`uv remove` and `uv sync` so the manifest and lockfile stay authoritative. See `dev-environment-practices/package-manager-command-discipline.md` |
 | python | Ad-hoc script execution (Python, PEP 723) | **`uv run --script <file>`** | `python3 <file>` (when deps are pre-installed), `pip install` + `python3 <file>` | The PEP 723 `# /// script` block is a comment to `python3`, so `python3 script.py` works if deps are already installed. `uv run --script` provisions deps automatically. See `python-services-practices/standalone-scripts.md` |
 | python | Python orchestration | **nox** | Bazel, Pants | — |
 | rust | Ad-hoc package execution (Rust) | **`cargo binstall -y <pkg>`** (prebuilt binaries) | `cargo install <pkg>` (source build, slow), `rustup component add` | `cargo binstall` fetches prebuilt binaries — much faster than `cargo install`. Use `cargo install` only when binstall has no package for the target. Resolve via `cli-tool-discovery.sh --runner rust` |
@@ -2172,7 +2174,7 @@ is warranted.
 | shell | Test runner (shell / bash) | **bats-core** (`bats` executable, `bats-core` + `bats-support` + `bats-assert` + `bats-file` libraries) | Plain shell scripts masquerading as tests, `shunit2`, `shellcheck` used as a test runner, hand-rolled `test_*.sh` scripts with `set -e` and assertions | Ad-hoc one-line smoke checks (`script.sh && echo ok`) inside a Justfile are fine for smoke commands but do not count as a test suite; promote them to a `bats` file when they grow past one assertion |
 | shell | Linter (shell / bash) | **shellcheck** (`shellcheck -x` for sourced scripts) | `sh -n` (syntax-only, no semantic checks), ignoring shell issues, relying on `set -e` alone | `shellcheck` is a static analyzer — it catches common shell bugs (unquoted variables, word-splitting, SC2086, etc.) but does not execute code. Not a replacement for `bats` behavior tests. Use `-x` to follow sourced scripts |
 | shell | Formatter (shell / bash) | **shfmt** (default: `shfmt -i 2 -ci -bn` — 2-space indent, case indent, binary-next-line) | hand-rolling indentation, `bash -n` as a format check, editor-specific formatting | `shfmt` enforces consistent formatting (indentation, line breaks, spacing). Pairs with `shellcheck` — `shfmt` for format, `shellcheck` for semantics. Not a test runner |
-| container | Ad-hoc package execution (inside a container) | **`bunx <pkg>`** | `npx`, `pnpm dlx`, `pnpm exec`, `yarn dlx` | Containers use bun as their runtime — never install pnpm in a container. Applies to Dockerfiles, container entrypoint scripts, and any script that runs inside a container image |
+| container | Ad-hoc package execution (inside a container) | **`bunx <pkg>`** | `npx`, `pnpm dlx`, `pnpm exec`, `yarn dlx` | Containers use bun as their runtime — do not install pnpm merely for ad-hoc execution. Applies to Dockerfiles, container entrypoint scripts, and any script that runs inside a container image. Build-time dependency installation is a separate axis and may use pnpm in Node/Nx builder images when workspace/catalog fidelity requires it |
 | container | Container system packages | **Container's native package manager** (`apk` on Alpine, `apt-get` on Debian slim) or **bare container** (`scratch`/`distroless`) for static binaries | Installing system packages via npm/pip/cargo at runtime; baking dev toolchains into runtime images | Dev toolchains (`build-base`, gcc, make) belong in the builder stage only |
 | container | Container runtime tooling | **Docker** — OrbStack on x86_64 Darwin, Docker Desktop on Windows, `dockerd` on Linux; platform-native on aarch64 Darwin | podman, colima | — |
 | container | Container orchestration (local dev) | **k3s** | kind, minikube, microk8s, full k8s | — |
@@ -3001,7 +3003,7 @@ See `references/skill/anatomy.md` — skills-src Repository Structure for the fu
 
 6. **Add the base-ai-guidance and trigger-guard includes**: Add `{{ include "includes/base-ai-guidance.md" . }}` if the skill should inherit the shared framework. Add `{{ include "includes/trigger-guard.md" . }}` right after it so over-triggering doesn't waste effort (the guard answers without the skill, explains why, and offers a rerun on `go`). The `base-ai-guidance` include now bundles `project-overrides`, so every skill created with this include automatically honors the local project override layer (`SKILL.local.md` + `config.toml` in the target repo) per the trust model in the `project-overrides` include. This is mandatory for all skills created by ai-upsert — do not omit `base-ai-guidance` unless the user explicitly opts out, and if they do, add `{{ include "includes/project-overrides.md" . }}` directly so the override behavior is still present.
 
-7. **Ensure all scripts include PEP 723, devbox, rtk, and uv detection patterns**: All bundled scripts must include the PEP 723 inline script metadata header (Python), devbox/rtk detection patterns, and a uv fallback at the top. When `uv` is not available, scripts should fall back to `pip` and ensure `uv` is added to the nearest `devbox.json`. The `init_skill.py` script adds `uv` to `devbox.json` automatically when creating a skill; verify this for manually created skills. See `references/skill/script-execution-standards.md` for full detection code, wrapper patterns (bash and python), and the combined Python template.
+7. **Ensure all scripts include PEP 723, devbox, rtk, and uv detection patterns**: All bundled scripts must include the PEP 723 inline script metadata header (Python), devbox/rtk detection patterns, and uv discovery at the top. When `uv` is not available, scripts should report the missing tool and ensure `uv` is added to the nearest `devbox.json`; they must not silently fall back to `pip`. The `init_skill.py` script adds `uv` to `devbox.json` automatically when creating a skill; verify this for manually created skills. See `references/skill/script-execution-standards.md` for full detection code, wrapper patterns (bash and python), and the combined Python template.
 
 8. **Customize the nono-profile.json for the skill's needs**: The `init_skill.py` scaffolder creates `references/nono-profile.json.tmpl` with a default profile that allows network access to `registry.npmjs.org` and `github.com`, writes to the skill directory, and reads from system paths + pnpm store. Review the skill's scripts and references to determine what the skill actually needs during `pnpm dlx skills update`:
    - **Network**: If the skill fetches from additional domains (e.g., a CDN, an API), add those domains to `net_allow`. If the skill only needs GitHub (for `git clone` and GitHub API), keep `github.com` and `registry.npmjs.org` (for pnpm package resolution). Remove any domain the skill doesn't use — the principle is least privilege.
@@ -3389,7 +3391,8 @@ knowledge bundles (materialized under `references/included/knowledge/`):
 - **Python scripts** (`*.py`): check against
   `references/included/knowledge/python-services-practices/standalone-scripts.md`
   — PEP 723 inline metadata header, `uv run --script` shebang, devbox/rtk
-  detection, `uv` fallback to `pip`. Run `ruff check` and `ruff format --check`
+  detection, and missing-`uv` remediation through the toolchain rather than
+  a `pip` fallback. Run `ruff check` and `ruff format --check`
   on every Python script if available (via `devbox run --`).
 - **Rust code** (`*.rs`): check against
   `references/included/knowledge/rust-development-practices/rustfmt-clippy-config.md`
@@ -4296,9 +4299,9 @@ When the tool is not found by any of the above methods, the script tries to
 install it via available package managers — searching the repo first before
 attempting install:
 
-- **uv → pip** (special case for `tool == uv`): ensures uv is recorded in
-  devbox.json and falls back to pip/pip3/python3 -m pip for Python package
-  operations.
+- **uv special case** (`tool == uv`): ensures uv is recorded in devbox.json,
+  then continues to nix/manual resolution. The resolver never falls back to
+  pip — Python package operations use uv only.
 - **nix**: if nix is available, searches nixpkgs for `<tool>` (via
   `nix eval nixpkgs#<tool>.meta.mainProgram`). If a package exists, installs
   it via `nix profile install` and rechecks PATH.
@@ -4363,8 +4366,9 @@ flowchart TD
     RepoRootFound -- "yes" --> FoundRepoRoot["FOUND: path"]
     RepoRootFound -- "no" --> FallbackStart
     FallbackStart --> UvSpecial{"4a. tool == uv?"}
-    UvSpecial -- "yes" --> PipFallback["FALLBACK: pip<br/>(ensure_devbox_package + pip)"]
-    UvSpecial -- "no" --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "yes" --> UvDevbox["ensure_devbox_package(uv)<br/>never fall back to pip"]
+    UvDevbox --> NixFallback{"4b. nix available?<br/>search nixpkgs for tool"}
+    UvSpecial -- "no" --> NixFallback
     NixFallback -- "found + installed" --> NixRecheck["recheck PATH"]
     NixRecheck --> NixFound{"found?"}
     NixFound -- "yes" --> FoundNix["FOUND: path"]
@@ -4390,8 +4394,8 @@ flowchart TD
   "wrapper": "",
   "script": "uv run --script",
   "package": "uvx",
-  "fallback": "pip install + python3",
-  "fallback_runner": "python3",
+  "fallback": "",
+  "fallback_runner": "",
   "recommendation": ""
 }
 ```
@@ -4402,7 +4406,7 @@ flowchart TD
 | `binary_status` | `found` (use `binary_path`), `wrapper` (use `wrapper`), `not_found` (use `fallback`/`recommendation`) |
 | `script` | The runner for inline-metadata scripts (PEP 723). Empty for ecosystems without an equivalent. |
 | `package` | The runner for ad-hoc package execution (`uvx`, `pnpm dlx`, `bunx`, `cargo binstall -y`, `go install`) |
-| `fallback` | The fallback approach when the binary is not found (e.g. `pip install + python3`). Empty if no fallback exists. |
+| `fallback` | The fallback approach when the binary is not found. Empty if no fallback exists; Python has no pip fallback because Python package operations use uv only. |
 | `fallback_runner` | The command to use for the fallback. Empty if no fallback exists. |
 | `recommendation` | When `binary_status` is `not_found`: either "add to devbox.json", "use fallback", or "install manually". Empty otherwise. |
 
@@ -4410,7 +4414,7 @@ Ecosystem mapping:
 
 | Ecosystem | Binary | Script runner | Package runner | Fallback |
 |-----------|--------|---------------|----------------|----------|
-| `python` | `uv` | `uv run --script` | `uvx` | `pip install + python3` |
+| `python` | `uv` | `uv run --script` | `uvx` | none — install/provision `uv` |
 | `node` (host) | `pnpm` | — | `pnpm dlx` | none (install pnpm) |
 | `node` (container) | `bun` | — | `bunx` | none |
 | `rust` | `cargo` | — | `cargo binstall -y` | `cargo install` |

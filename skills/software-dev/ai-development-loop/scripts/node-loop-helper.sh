@@ -5,6 +5,8 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Colors for output
 readonly RED='\033[0;31m'
 readonly GREEN='\033[0;32m'
@@ -31,7 +33,7 @@ log_step() {
 
 # Detect if this is a Node.js project
 detect_node_project() {
-	[[ -f "package.json" ]] || [[ -f "package-lock.json" ]] || [[ -f "yarn.lock" ]] || [[ -f "pnpm-lock.yaml" ]] || [[ -f "uv.lock" ]]
+	[[ -f "package.json" ]] || [[ -f "package-lock.json" ]] || [[ -f "yarn.lock" ]] || [[ -f "pnpm-lock.yaml" ]] || [[ -f "bun.lock" ]] || [[ -f "bun.lockb" ]]
 }
 
 # Detect the environment management system in use (Node.js specific)
@@ -43,7 +45,7 @@ detect_environment() {
 		echo "direnv"
 	elif [[ -f "devbox.json" ]] && command -v devbox &>/dev/null; then
 		echo "devbox"
-	elif [[ -f "mise.toml" ]] || [[ -f ".mise.toml" ]] && command -v mise &>/dev/null; then
+	elif [[ -f "mise.toml" || -f ".mise.toml" ]] && command -v mise &>/dev/null; then
 		echo "mise"
 	elif [[ -f "flake.nix" ]] && command -v nix &>/dev/null; then
 		echo "nix"
@@ -92,7 +94,7 @@ run_command() {
 	case "$env" in
 	"direnv")
 		log_info "Running with direnv: $*"
-		direnv exec "$@"
+		direnv exec . "$@"
 		;;
 	"devbox")
 		log_info "Running with devbox: $*"
@@ -112,7 +114,7 @@ run_command() {
 		;;
 	"uv")
 		log_info "Running with UV: $*"
-		uv "$@"
+		uv run "$@"
 		;;
 	*)
 		log_info "Running natively: $*"
@@ -129,7 +131,7 @@ command_exists_in_env() {
 
 	case "$env" in
 	"direnv")
-		direnv exec -- command -v "$cmd" &>/dev/null
+		direnv exec . command -v "$cmd" &>/dev/null
 		;;
 	"devbox")
 		devbox run -- command -v "$cmd" &>/dev/null
@@ -141,7 +143,7 @@ command_exists_in_env() {
 		nvm exec -- command -v "$cmd" &>/dev/null
 		;;
 	"uv")
-		uv "$cmd" --version &>/dev/null
+		uv run -- command -v "$cmd" &>/dev/null
 		;;
 	*)
 		command -v "$cmd" &>/dev/null
@@ -191,23 +193,76 @@ check_preferred_environment() {
 	fi
 }
 
-# Detect package manager
+# Detect package manager. Prefer the shared detector because it honors the
+# packageManager field; explicit foreign lockfiles remain supported target-project
+# exceptions, but the fallback is canonical pnpm rather than npm.
 detect_package_manager() {
+	local detector="$SCRIPT_DIR/detect-package-manager.sh"
+	if [[ -x "$detector" ]]; then
+		local detected
+		detected="$($detector "$PWD" 2>/dev/null || true)"
+		if [[ -n "$detected" ]]; then
+			echo "$detected"
+			return 0
+		fi
+	fi
+
 	if [[ -f "pnpm-lock.yaml" ]]; then
 		echo "pnpm"
 	elif [[ -f "yarn.lock" ]]; then
 		echo "yarn"
+	elif [[ -f "bun.lock" || -f "bun.lockb" ]]; then
+		echo "bun"
 	elif [[ -f "package-lock.json" ]]; then
 		echo "npm"
 	else
-		echo "npm" # Default fallback
+		echo "pnpm" # Canonical fallback
 	fi
+}
+
+# Format a package-script invocation in the target project's manager. pnpm uses
+# shorthand (`pnpm build`) per the canonical command matrix; foreign managers
+# keep their explicit legacy forms only when their lockfiles select them.
+node_script_command() {
+	local manager="$1"
+	local script="$2"
+	case "$manager" in
+	"pnpm") printf 'pnpm %s' "$script" ;;
+	"npm") printf 'npm run %s' "$script" ;;
+	"yarn") printf 'yarn %s' "$script" ;;
+	"bun") printf 'bun run %s' "$script" ;;
+	"deno") printf 'deno task %s' "$script" ;;
+	*) printf '%s run %s' "$manager" "$script" ;;
+	esac
+}
+
+node_exec_command() {
+	local manager="$1"
+	shift
+	case "$manager" in
+	"pnpm" | "bun") printf '%s exec' "$manager" ;;
+	"npm") printf 'npm exec --' ;;
+	"yarn") printf 'yarn' ;;
+	*) printf 'pnpm exec' ;;
+	esac
+	printf ' %s' "$@"
 }
 
 # Generate Node.js-specific justfile content
 generate_node_justfile() {
 	local pkg_manager
 	pkg_manager=$(detect_package_manager)
+	local audit_cmd="$pkg_manager audit"
+	if [[ "$pkg_manager" == "pnpm" || "$pkg_manager" == "npm" ]]; then
+		audit_cmd="$pkg_manager audit --audit-level moderate"
+	fi
+	local build_cmd lint_cmd test_cmd dev_cmd typecheck_cmd e2e_cmd
+	build_cmd=$(node_script_command "$pkg_manager" build)
+	lint_cmd=$(node_script_command "$pkg_manager" lint)
+	test_cmd=$(node_script_command "$pkg_manager" test)
+	dev_cmd=$(node_script_command "$pkg_manager" dev)
+	typecheck_cmd=$(node_script_command "$pkg_manager" typecheck)
+	e2e_cmd=$(node_exec_command "$pkg_manager" playwright test)
 
 	cat <<EOF
 # Node.js development targets
@@ -219,23 +274,23 @@ install:
 
 # Build the project
 build:
-    $pkg_manager run build
+    $build_cmd
 
 # Run linting
 lint:
-    $pkg_manager run lint
+    $lint_cmd
 
 # Run unit tests
 test:
-    $pkg_manager test
+    $test_cmd
 
 # Start development server
 dev:
-    $pkg_manager run dev
+    $dev_cmd
 
 # Run E2E tests (if Playwright is available)
 e2e:
-    pnpm exec playwright test
+    $e2e_cmd
 
 # Complete development loop - fails fast if any step fails
 loop: || (install build lint test dev e2e)
@@ -256,11 +311,11 @@ clean:
 
 # Type checking (if TypeScript)
 typecheck:
-    $pkg_manager run typecheck || true
+    $typecheck_cmd || true
 
 # Security audit
 audit:
-    $pkg_manager audit || $pkg_manager audit --audit-level moderate
+    $audit_cmd
 
 # Update dependencies
 update:
@@ -272,6 +327,8 @@ EOF
 # Update existing justfile with Node.js targets
 update_justfile_with_node_targets() {
 	local justfile="justfile"
+	local pkg_manager
+	pkg_manager=$(detect_package_manager)
 
 	if [[ ! -f "$justfile" ]]; then
 		log_info "Creating new justfile with Node.js targets..."
@@ -313,13 +370,20 @@ run_node_development_loop() {
 	log_info "Environment: $(detect_environment)"
 	check_preferred_environment
 
+	local build_cmd lint_cmd test_cmd dev_cmd e2e_cmd
+	build_cmd=$(node_script_command "$pkg_manager" build)
+	lint_cmd=$(node_script_command "$pkg_manager" lint)
+	test_cmd=$(node_script_command "$pkg_manager" test)
+	dev_cmd=$(node_script_command "$pkg_manager" dev)
+	e2e_cmd=$(node_exec_command "$pkg_manager" playwright test)
+
 	local steps=(
 		"install:$pkg_manager install"
-		"build:$pkg_manager run build"
-		"lint:$pkg_manager run lint"
-		"test:$pkg_manager test"
-		"dev:$pkg_manager run dev"
-		"e2e:pnpm exec playwright test"
+		"build:$build_cmd"
+		"lint:$lint_cmd"
+		"test:$test_cmd"
+		"dev:$dev_cmd"
+		"e2e:$e2e_cmd"
 	)
 
 	for step in "${steps[@]}"; do
@@ -328,7 +392,7 @@ run_node_development_loop() {
 
 		log_step "Running: $step_name"
 
-		if run_command eval "$step_command"; then
+		if run_command bash -c "$step_command"; then
 			log_info "✓ $step_name completed successfully"
 		else
 			log_error "✗ $step_name failed"

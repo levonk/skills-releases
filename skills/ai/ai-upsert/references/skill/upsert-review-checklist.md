@@ -62,7 +62,7 @@ diff). Check every item below. Return a structured verdict at the end:
 
 - [ ] Python scripts have PEP 723 inline metadata headers
 - [ ] Python scripts use `uv run --script` shebang pattern
-- [ ] Python scripts have devbox/rtk/uv detection with `pip` fallback
+- [ ] Python scripts have devbox/rtk/uv detection and remediate missing `uv` through the toolchain instead of falling back to bare `pip`
 - [ ] Shell scripts have `set -euo pipefail` (strict mode)
 - [ ] Shell scripts have PATH guards and `command -v` checks
 - [ ] Shell scripts use `exec` for final commands where appropriate
@@ -85,8 +85,10 @@ diff). Check every item below. Return a structured verdict at the end:
 - [ ] The artifact follows the host repository's AGENTS.md chain
 - [ ] If the artifact is in skills-src, it uses `devbox run --` for all
   commands
-- [ ] If the artifact references a package manager, it uses `pnpm dlx`
-  (never `npx`, `bunx`, or `yarn dlx`) per the tech-stack table
+- [ ] If the artifact references Node package operations, it uses `pnpm add`,
+  `pnpm remove`, `pnpm install`, `pnpm <script>`, `pnpm exec`, or `pnpm dlx`
+  (never `npm install`, `npm uninstall`, `npm run`, `npx`, `bunx`, or `yarn dlx`)
+  per the tech-stack table
 - [ ] Container exception: inside Dockerfiles, `bunx` is correct (not pnpm)
 - [ ] The artifact does not introduce tools on the host via `brew`, `apt`,
   `pip install --user`, `pipx`, or `cargo install` — it uses `devbox.json`
@@ -97,9 +99,9 @@ diff). Check every item below. Return a structured verdict at the end:
 
 - [ ] Every tool reference in the artifact agrees with the tech context
   block from Phase 2
-- [ ] No `npm`/`npx` in a pnpm project
+- [ ] No `npm`/`npx` dependency, script, or executable commands in a pnpm project
 - [ ] No `jest` in a Vitest project
-- [ ] No `pip install` when `uv` is canonical
+- [ ] No bare `pip install` / `pip uninstall` when `uv` is canonical; use `uv pip install` / `uv pip uninstall`, `uv add` / `uv remove`, or `uv sync` as appropriate
 - [ ] No `biome` when ESLint is the canonical linter
 
 ## 8. Documentation Accuracy

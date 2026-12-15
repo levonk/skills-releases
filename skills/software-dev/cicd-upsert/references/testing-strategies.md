@@ -34,7 +34,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version
-      - run: pip install -e . pytest-split
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: latest-known
+          require-checksums: true
+      - run: uv pip install --system -e . pytest-split
       - name: Run test shard
         run: pytest --shard-id=${{ matrix.shard }} --num-shards=4 --verbose
 ```

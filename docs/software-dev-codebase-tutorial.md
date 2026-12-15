@@ -3,7 +3,7 @@
 
 # Skills: the script is materialized into scripts/cli-tool-discovery.sh at build time
 
-> Category: **software-dev** · Status: ready · Version: 1.0.0
+> Category: **software-dev** · Status: ready · Version: 1.0.1
 
 Generate beginner-friendly tutorials from codebases. Use when asked to analyze a repository, explain a codebase, create documentation from code, or generate tutorials for GitHub projects. Triggers on 'explain this codebase', 'create a tutorial', 'help me understand this project', 'document this code', or 'generate tutorial'.
 
@@ -13,7 +13,7 @@ Generate beginner-friendly tutorials from codebases. Use when asked to analyze a
 |-------|-------|
 | Name | `codebase-tutorial` |
 | Category | `software-dev` |
-| Version | `1.0.0` |
+| Version | `1.0.1` |
 | Status | `ready` |
 | Owner | https://github.com/levonk |
 
@@ -31,4 +31,4 @@ Generate beginner-friendly tutorials from codebases. Use when asked to analyze a
 
 - **Full skill**: [`skills/software-dev/codebase-tutorial/SKILL.md`](skills/software-dev/codebase-tutorial/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T17:00:32Z
+- **Generated**: 2026-12-15T22:55:39Z

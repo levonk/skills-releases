@@ -173,7 +173,7 @@ runs only the tests whose covered lines changed.
 
 ```bash
 # Install
-pip install pytest-testmon
+uv add --dev pytest-testmon
 
 # Run only tests affected by changes since last commit
 pytest --testmon
@@ -195,7 +195,7 @@ approximated with `pytest-testmon`'s lighter alternative,
 `pytest-picked`, which runs tests for files listed in `git status`:
 
 ```bash
-pip install pytest-picked
+uv add --dev pytest-picked
 pytest --picked
 ```
 
