@@ -5,8 +5,8 @@ description: Centralized infrastructure topology variables with infra_ naming co
 tags: [infrastructure, ansible, variables, consolidation, naming-convention, topology]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-17"
-  last-used: "2026-07-17"
+  knowledge-basis: "2026-12-15"
+  last-used: "2026-12-15"
 sources:
   - id: adr-20260625001-infrastructure-consolidation
     resource: shared/active/08-docs/adr/adr-20260625001-infrastructure-consolidation.md
@@ -67,8 +67,18 @@ infra_storage_vault_path: "/opt/localnet/config/vault"
 3. Reference consolidated variables in existing configuration files
 4. Single source of truth for infrastructure topology
 
+### Storage Path Placement Constraint
+
+When a consolidated `infra_storage_*` variable identifies a transient or
+write-heavy service path, the target must satisfy
+[Transient Write Storage Placement](transient-write-storage-placement.md):
+replaceable spinning-disk storage by default, never non-replaceable integrated
+flash. The variable layer is where this constraint becomes visible before a
+service is deployed.
+
 ## Related Concepts
 
+- [Transient Write Storage Placement](transient-write-storage-placement.md): placement constraint for storage paths consolidated as infrastructure variables
 - [Multi-Exit Node Architecture](multi-exit-node-architecture.md) — Network
   subnets defined as consolidated variables
 - [NetBird Zero-Trust Platform](netbird-zero-trust-platform.md) — Network

@@ -1,12 +1,12 @@
 ---
 type: Synthesis
 title: Infrastructure Networking Practices Overview
-description: Synthesis of infrastructure networking practices — NetBird zero-trust platform, multi-exit node architecture (Direct/NordVPN/Tor), infrastructure variable consolidation, and backup connectivity patterns.
-tags: [infrastructure, networking, vpn, zero-trust, netbird, tailscale, overview, synthesis]
+description: Synthesis of infrastructure networking practices — NetBird zero-trust platform, multi-exit node architecture (Direct/NordVPN/Tor), infrastructure variable consolidation, backup connectivity patterns, and transient-write storage placement.
+tags: [infrastructure, networking, vpn, zero-trust, netbird, tailscale, storage, overview, synthesis]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-17"
-  last-used: "2026-07-17"
+  knowledge-basis: "2026-12-15"
+  last-used: "2026-12-15"
 sources:
   - id: adr-001-netbird-cloud-controlplane
     resource: shared/active/08-docs/adr/adr-001-netbird-cloud-controlplane.md
@@ -17,6 +17,9 @@ sources:
   - id: adr-20260625001-infrastructure-consolidation
     resource: shared/active/08-docs/adr/adr-20260625001-infrastructure-consolidation.md
     title: infrahub
+  - id: operator-directive-20261215-storage-placement
+    resource: operator storage-placement directive 2026-12-15
+    title: operator storage-placement directive
 ---
 
 ---
@@ -143,14 +146,15 @@ If any answer is "no," revise before publishing.
 # Infrastructure Networking Practices Overview
 
 This bundle documents practices for infrastructure networking in a multi-platform
-homelab/cloud environment. Each concept was extracted from real infrahub ADRs —
-the decisions that ensure secure remote access, flexible exit routing, and
-consistent infrastructure topology management.
+homelab/cloud environment. Its concepts come from real infrahub ADRs and
+operator directives. These decisions ensure secure remote access, flexible exit
+routing, and consistent infrastructure topology management. They also define
+safe placement for write-heavy service data.
 
 ## The Networking Stack
 
 ```
-zero-trust-platform → exit-nodes → backup-connectivity → variable-consolidation
+zero-trust-platform → exit-nodes → backup-connectivity → variable-consolidation → storage-placement
 ```
 
 | Phase | Practice | Prevents |
@@ -160,6 +164,7 @@ zero-trust-platform → exit-nodes → backup-connectivity → variable-consolid
 | Backup | [Backup Connectivity Pattern](backup-connectivity-pattern.md) | Complete lockout when primary VPN fails |
 | Config | [Infrastructure Variable Consolidation](infrastructure-variable-consolidation.md) | Port collisions, IP conflicts, domain fragmentation, inconsistent naming |
 | Provisioning | [Need-Gated Human Handoff](need-gated-handoff.md) | Full-wizard handoffs for partial needs, blind re-prompting of already-met requirements, silent skips on unverifiable probes |
+| Storage | [Transient Write Storage Placement](transient-write-storage-placement.md) | Silent flash endurance consumption, whole-machine loss from non-replaceable boot-disk wear, accidental scratch use of integrated flash |
 
 ## Scope
 

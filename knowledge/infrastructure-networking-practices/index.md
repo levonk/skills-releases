@@ -7,7 +7,7 @@ okf_version: "0.2"
 A compounding knowledge base documenting practices for infrastructure networking
 — zero-trust VPN platforms, multi-exit node architectures, infrastructure
 variable consolidation, and network topology management. Each concept captures
-specific architectural decisions sourced from real infrahub ADRs.
+specific architectural decisions sourced from real infrahub ADRs and operator directives.
 
 ## Concepts
 
@@ -18,3 +18,4 @@ specific architectural decisions sourced from real infrahub ADRs.
 * [backup-connectivity-pattern](backup-connectivity-pattern.md) - SSH, mosh, and Tailscale as backup connectivity alongside primary VPN
 * [need-gated-handoff](need-gated-handoff.md) - Probe managed-host state per install requirement; automate satisfiable needs, open only the settings panes still missing a grant
 * [tailscale-reauth-identity-loss](tailscale-reauth-identity-loss.md) - Interactive re-auth creates a new user-owned node that loses tags/ACL grants; diagnose via tailscale status, not firewalls
+* [transient-write-storage-placement](transient-write-storage-placement.md) - Transient and write-heavy network-service paths belong on replaceable spinning-disk storage, never on non-replaceable integrated flash
