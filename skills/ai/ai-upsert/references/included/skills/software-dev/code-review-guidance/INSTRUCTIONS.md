@@ -1458,8 +1458,9 @@ author knows the review was intentional.
 ### Infrastructure, Build & Deployment
 
 - Does the change affect build configuration, CI pipelines, or deployment scripts?
-- Are new environment variables or secrets introduced? Are they documented and
-  injected securely (never committed)?
+- Are new environment variables or secrets introduced? Are they declared in a
+  committed `.env.schema` with correct type/required/sensitive metadata, and
+  injected securely through varlock or platform secrets (never committed)?
 - Could this change require infrastructure provisioning or capacity adjustments?
 - Are container images, base images, or runtime versions changed?
 
@@ -1500,7 +1501,11 @@ author knows the review was intentional.
   `devsecops-codeguard/digital-certificate-validation.md`.
 - For SSH configuration: check against the SSH hardening rules in
   `devsecops-codeguard/ssh-hardening.md`.
-- For secret storage and distribution: check against the vault patterns in
+- For application environment secrets: check against
+  `secrets-egress-security/varlock-agent-safe-secrets.md`; `.env.schema` may be
+  committed, `.env`/`.env.local` must not be, and agents must not read raw env
+  files. For infrastructure secret storage and distribution: check against the
+  vault patterns in
   `secrets-egress-security/hybrid-vault-storage.md` and
   `secrets-egress-security/ansible-vault-distribution.md`. Verify secrets are
   not committed to the shared path (see

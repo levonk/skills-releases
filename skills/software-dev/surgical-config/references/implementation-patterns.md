@@ -45,7 +45,7 @@ Maintain user comments, formatting, and customizations:
 
 - **devbox.json**: Use `surgical-edit.sh` for package and shell modifications
 - **docker-compose.yml**: Use `surgical-edit.sh` for service configuration
-- **.env files**: Use `surgical-edit.sh` for variable updates
+- **.env.schema files**: Use `surgical-edit.sh` for nonsecret schema/default updates; never edit local `.env` secrets in agent workflows
 - **Makefile**: Use `surgical-edit.sh` for rule modifications
 
 ### Build Configuration Files

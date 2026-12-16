@@ -62,8 +62,10 @@ create → use (develop, test, run) → merge/abandon → cleanup
 ```
 
 1. **Create**: Sync the base branch, create the worktree on a new branch
-   from that base, copy any required config files (e.g., `.env`,
-   project-specific settings) into the worktree.
+   from that base. Committed configuration such as `.env.schema` is already
+   present; do not copy gitignored `.env` or `.env.local` secrets into the
+   worktree. Use varlock secret-manager references or have the user recreate
+   local values when they are required.
 2. **Use**: Work in the worktree as if it were a normal checkout. Run
    dev servers (with [deterministic port allocation](worktree-port-allocation.md)),
    run tests, make commits.
@@ -154,9 +156,12 @@ developer's working directory.
 1. **Always sync before create** — `git fetch origin <base>` before
    creating a worktree ensures it starts from the latest upstream state,
    not a stale local branch.
-2. **Copy config files** — worktrees do not inherit untracked files
-   (`.env`, local configs). Copy required files into the worktree after
-   creation, with path-traversal validation for security.
+2. **Handle local config deliberately** — worktrees do not inherit
+   untracked files (`.env`, local configs). Agents must not copy `.env` or
+   `.env.local` into a worktree. `.env.schema` is committed and travels with
+   the checkout; local values should be recreated by the user or resolved
+   through varlock secret-manager references. Copy only explicitly approved
+   nonsensitive config files, with path-traversal validation for security.
 3. **Validate paths** — when generating worktree paths from user input
    (branch names, task IDs), validate that the resulting path is within
    the workspace root. Prevent path traversal via `..` or absolute paths.

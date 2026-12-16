@@ -1,5 +1,16 @@
 # Directory Update Log
 
+## 2026-12-15
+
+* **Add**: [varlock-agent-safe-secrets.md](varlock-agent-safe-secrets.md) —
+  application environment secret handling through varlock: explicit
+  `@sensitive` metadata, secret-manager plugin references, local encrypted
+  values, redacted agent-safe inspection, `varlock run` output redaction, and
+  the critical rule that agents never read `.env` or `.env.local`. Clarifies
+  the relationship between varlock and existing Ansible/hybrid vault practices.
+* **Update**: Updated [index.md](index.md) and
+  [overview.md.tmpl](overview.md.tmpl) with the new concept.
+
 ## 2026-10-26
 
 * **Ingest**: Authored

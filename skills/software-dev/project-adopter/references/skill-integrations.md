@@ -496,9 +496,9 @@ Use the surgical-config skill for intelligent, non-destructive configuration mod
 ~/.config/ai/skills/software-dev/surgical-config/scripts/surgical-edit.sh \
   config.xml.jinja '.config.port = 8080'
 
-# Update environment files safely
+# Update committed environment schema safely (nonsecret defaults only)
 ~/.config/ai/skills/software-dev/surgical-config/scripts/surgical-edit.sh \
-  .env 'DEBUG=false' 'DEBUG=true'
+  .env.schema 'DEBUG=false' 'DEBUG=true'
 ```
 
 #### Integration with Project Detection

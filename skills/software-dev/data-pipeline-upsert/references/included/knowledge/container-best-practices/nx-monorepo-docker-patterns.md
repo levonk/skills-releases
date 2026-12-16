@@ -644,7 +644,6 @@ pnpm exec nx add @nx/docker
             "--label", "project={projectName}"
           ],
           "env": { "DOCKER_BUILDKIT": "1" },
-          "envFile": ".env.docker",
           "cwd": "{projectRoot}"
         },
         "runTarget": {
@@ -664,6 +663,9 @@ The plugin infers three tasks per project with a Dockerfile:
 | `docker:build` | Build the image (supports `--platform` for multi-arch, custom args, env vars) |
 | `docker:run` | Run the image locally (useful for dev/testing) |
 | `nx-release-publish` | Publish the image to a registry during `nx release` |
+
+Prefer running Nx through `varlock run -- nx ...` when Docker targets need
+schema-validated configuration rather than adding a gitignored `envFile` input.
 
 ```bash
 # Build a single app's Docker image

@@ -343,7 +343,7 @@ analyze_missing_tool_documentation() {
 	done
 
 	# Check for configuration files without explanation
-	local config_files=(".env.example" "docker-compose.yml" "k8s/" "terraform/" ".github/workflows/")
+  local config_files=(".env.schema" ".env.example" "docker-compose.yml" "k8s/" "terraform/" ".github/workflows/")
 	for config in "${config_files[@]}"; do
 		if [[ -f "$config" ]] && ! grep -q -i "$config" "$file"; then
 			echo "  📄 Configuration file not documented: $config"

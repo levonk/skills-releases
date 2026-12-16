@@ -43,7 +43,8 @@ was removed.
 
 Example:
 ```dockerignore
-# WARNING: 2 negation patterns stripped (unsupported in .dockerignore):
+# WARNING: 3 negation patterns stripped (unsupported in .dockerignore):
+#   !.env.schema
 #   !.env.example
 #   !Cargo.lock
 

@@ -1441,6 +1441,15 @@ This skill uses deterministic scripts with `jq`, `yq`, and `surgical-config` for
 
 For detailed deterministic configuration examples with jq and yq commands, see [references/deterministic-config.md](references/deterministic-config.md).
 
+## Environment Configuration: varlock compatibility
+
+When the project uses environment variables, prefer a non-destructive varlock migration:
+
+- If `.env.schema` is absent, initialize it with `pnpm exec varlock init --agent` when `varlock` is installed, or `pnpm dlx varlock init --agent` in a Node project before installation. Review the generated schema before committing.
+- Keep existing `.env` and `.env.local` files gitignored and unread by agents. Do not print or copy their contents into prompts, docs, tickets, or commits.
+- Do not delete legacy `.env.example` files automatically in compatible mode. First update docs and automation to use `.env.schema`, then remove the legacy example only when the user approves the migration.
+- New documentation must use `.env.schema` as the source of truth. Use `varlock load --agent` for agent-safe inspection and `varlock run -- <cmd>` where no framework integration exists.
+
 ## Optional Security Enhancement: scan_secrets Pre-Write Hook
 
 This skill can wire the `scan_secrets` pre-write hook into an existing project as a non-destructive security enhancement. The hook fires on `PreToolUse` for `edit` and `write` tools, scans the new content for secret patterns (AWS Access Key, Stripe Secret Key, GitHub PAT, Slack Token, Private Key Block), and blocks the write (exit 2) when a secret is found.

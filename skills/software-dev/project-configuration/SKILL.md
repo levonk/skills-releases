@@ -47,7 +47,11 @@ dependencies:
   - type: node
     name: direnv
     url: https://direnv.net/
-    reason: "Optional: For adding environment management"
+    reason: "Optional: For adding environment activation"
+  - type: node
+    name: varlock
+    url: https://github.com/dmno-dev/varlock
+    reason: "Optional: For adding validated, agent-safe environment-variable schemas"
 
 ---
 

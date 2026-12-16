@@ -19,7 +19,7 @@ Every service follows this layout (generalized; do not hardcode service-specific
 
 ```
 service-name/
-├── .env.example
+├── .env.schema
 ├── .dockerignore
 ├── docker-compose.yml
 ├── Makefile
@@ -67,7 +67,7 @@ Examples:
 
 ## Standard Config Variables
 
-Define these in `.env.example` with sensible defaults:
+Declare these in `.env.schema` with types, descriptions, and sensible non-secret defaults. Run compose through varlock when the schema supplies interpolation values: `varlock run -- docker compose up`.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
@@ -158,7 +158,7 @@ Every service **must** include a `HEALTHCHECK` (in the Dockerfile) and/or `healt
 ## Documentation
 
 - Every service **MUST** have a `README.md` describing purpose, configuration, and usage
-- Document all environment variables from `.env.example`
+- Document all environment variables from `.env.schema`; never document by copying secret values out of `.env` or `.env.local`
 
 ## Testing
 

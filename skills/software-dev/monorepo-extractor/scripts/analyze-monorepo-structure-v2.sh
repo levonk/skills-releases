@@ -100,9 +100,13 @@ analyze_monorepo_structure() {
 		shared_resources+=(".envrc (direnv configuration)")
 	fi
 
-	if [[ -f ".env" ]]; then
-		shared_resources+=(".env (environment variables)")
-	fi
+  if [[ -f ".env.schema" ]]; then
+    shared_resources+=(".env.schema (committed environment schema)")
+  fi
+
+  if [[ -f ".env" ]]; then
+    shared_resources+=(".env (gitignored local env input — do not treat as canonical config)")
+  fi
 
 	if [[ -f "devbox.json" ]]; then
 		shared_resources+=("devbox.json (development environment)")

@@ -62,4 +62,6 @@ cargo build
 ```
 
 ### Directory-Based Activation
-**Direnv** automatically activates environments when you `cd` into directories containing `.envrc` or `.env` files, making it ideal for per-project configuration without manual activation commands. The security scan runs once per configuration hash, ensuring both safety and performance.
+**Direnv** automatically activates environments when you `cd` into directories containing `.envrc` files, making it ideal for per-project toolchain activation without manual activation commands. The security scan runs once per configuration hash, ensuring both safety and performance.
+
+`.env` is application configuration, not a direnv activation file. Under the varlock standard, `.env` and `.env.local` are gitignored local inputs that agents and loop helpers must not read, hash, print, or source. Declare application config in `.env.schema` and run app commands through `varlock run -- <cmd>` or a framework integration when validated env injection is required.

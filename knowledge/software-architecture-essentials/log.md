@@ -1,5 +1,12 @@
 # Directory Update Log
 
+## 2026-12-15
+
+* **Update**: [auth-env.md](auth-env.md) now points application environment
+  management at varlock: `.env.schema` is the committed source of truth, raw
+  `.env` files remain local inputs, and agents use `varlock load --agent`
+  instead of reading secret-bearing files.
+
 ## 2026-12-13
 
 * **Ingest**: Authored 2 software-delivery architecture concept pages from a

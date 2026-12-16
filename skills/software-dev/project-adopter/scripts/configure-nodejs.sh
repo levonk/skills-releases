@@ -21,16 +21,16 @@ check_yq() {
 	local yq_version
 	yq_version=$(yq --version 2>/dev/null)
 
-	if echo "$yq_version" | grep -q "https://github.com/mikefarah/yq/"; then
-		echo "WARNING: Python yq detected ($yq_version), which may not preserve comments. Consider installing yq-go package for better comment preservation."
-		return 2 # Python mikefarah/yq
-	elif echo "$yq_version" | grep -q "yq (https://github.com/kislyuk/yq/)"; then
-		echo "WARNING: Python kislyuk/yq detected, which may not preserve comments. Consider installing yq-go package for better comment preservation."
-		return 3 # Python kislyuk/yq
-	else
-		echo "Using yq for package.json modifications"
-		return 0 # Go yq or other preferred version
-	fi
+    if echo "$yq_version" | grep -q "https://github.com/mikefarah/yq/"; then
+        echo "Using yq-go for package.json modifications"
+        return 0 # Go yq (mikefarah/yq)
+    elif echo "$yq_version" | grep -q "kislyuk/yq" || echo "$yq_version" | grep -qE '^yq [0-9]'; then
+        echo "WARNING: Python yq detected ($yq_version), which uses jq-style filters and does not support the required yq-go eval syntax. Install yq-go."
+        return 2 # Python yq (commonly kislyuk/yq)
+    else
+        echo "WARNING: Unknown yq implementation ($yq_version); install yq-go for required eval syntax."
+        return 3 # Unknown implementation; fail closed
+    fi
 }
 
 # Find the pnpm workspace root by searching upward for pnpm-workspace.yaml.
@@ -48,9 +48,22 @@ find_workspace_root() {
 	echo "$start_path"
 }
 
+# yq prints missing keys as "null" and empty YAML strings as empty output (or
+# quoted empty scalars, depending on version). Treat all of those as absent.
+is_missing_or_empty_yaml_value() {
+    case "$1" in
+    "" | null | '""' | "''") return 0 ;;
+    *) return 1 ;;
+    esac
+}
+
 # External dependencies that belong in the pnpm catalog (registry deps only).
 # Internal workspace packages (workspace:*) and github: URLs are excluded.
-CATALOG_DEPS="next react react-dom typescript @antfu/ni better-auth @better-auth/drizzle-adapter bcryptjs class-variance-authority clsx dotenv drizzle-kit drizzle-orm jose lucide-react only-allow postgres radix-ui server-only stripe swr tailwind-merge tailwindcss tw-animate-css zod @browserbasehq/stagehand @tailwindcss/postcss @testing-library/react @testing-library/jest-dom @testing-library/user-event @types/node @types/react @types/react-dom autoprefixer eslint eslint-config-next globby imagemin imagemin-mozjpeg imagemin-pngquant imagemin-webp jsdom modern-errors modern-errors-beautiful modern-errors-bugs modern-errors-clean modern-errors-cli modern-errors-process modern-errors-serialize modern-errors-winston postcss skillman skills-detector vitest yakbak @next/font commander express cors helmet tsup rolldown"
+CATALOG_DEPS="next react react-dom typescript @antfu/ni better-auth @better-auth/drizzle-adapter bcryptjs class-variance-authority clsx drizzle-kit drizzle-orm jose lucide-react only-allow postgres radix-ui server-only stripe swr tailwind-merge tailwindcss tw-animate-css zod @browserbasehq/stagehand @tailwindcss/postcss @testing-library/react @testing-library/jest-dom @testing-library/user-event @types/node @types/react @types/react-dom autoprefixer eslint eslint-config-next globby imagemin imagemin-mozjpeg imagemin-pngquant imagemin-webp jsdom modern-errors modern-errors-beautiful modern-errors-bugs modern-errors-clean modern-errors-cli modern-errors-process modern-errors-serialize modern-errors-winston postcss skillman skills-detector vitest yakbak @next/font commander express cors helmet tsup rolldown varlock @varlock/nextjs-integration"
+
+# Set by configure_pnpm_workspace when the varlock catalog entry is known to be
+# concrete. Package injection falls back to a pinned semver range otherwise.
+VARLOCK_CATALOG_READY=0
 
 # Configure pnpm-workspace.yaml at the workspace root with a catalog block,
 # catalogMode: strict, and supply-chain hardening features (onlyBuiltDependencies,
@@ -61,6 +74,10 @@ configure_pnpm_workspace() {
 	local mode="$2"
 	local app_type="$3"
 	local project_type="$4"
+
+    # Re-evaluate for each project; a prior workspace must not leak readiness
+    # into another project processed by the same shell.
+    VARLOCK_CATALOG_READY=0
 
 	local ws_root
 	ws_root="$(find_workspace_root "$project_path")"
@@ -99,7 +116,6 @@ catalog:
   bcryptjs: ^2.4.3
   class-variance-authority: ^0.7.0
   clsx: ^2.1.1
-  dotenv: ^16.4.5
   drizzle-kit: ^0.30.0
   drizzle-orm: ^0.36.0
   jose: ^5.9.6
@@ -114,6 +130,8 @@ catalog:
   tailwindcss: ^3.4.15
   tw-animate-css: ^1.0.0
   zod: ^3.23.8
+  varlock: ^1.26.0
+  "@varlock/nextjs-integration": ^2.0.1
   "@browserbasehq/stagehand": ^1.0.0
   "@tailwindcss/postcss": ^4.0.0
   "@testing-library/react": ^16.0.1
@@ -173,30 +191,59 @@ onlyBuiltDependencies:
 # transitive deps no package.json directly declares. Primary tool for
 # CVE remediation on transitive packages. Uncomment and edit as needed.
 # https://pnpm.io/settings#overrides
+# Overrides worth considering for varlock migration (review before enabling):
 # overrides:
+#   dotenv: npm:varlock  # pnpm 10+ form; pnpm 9 uses root package.json#pnpm.overrides
+#   "@next/env": npm:@varlock/nextjs-integration  # pnpm 10+, Next.js only; every app needs .env.schema + plugin first
 #   lodash@<4.17.21: 4.17.21
 EOF
+        VARLOCK_CATALOG_READY=1
 		log_info "✓ Created pnpm-workspace.yaml with catalog (catalogMode: strict) and supply-chain hardening"
 	else
-		# File exists — ensure the catalog block is present without clobbering
-		# the user's packages list. We only append missing catalog entries via
-		# yq when yq (go) is available; otherwise we leave the file untouched
-		# and log a warning.
+        # File exists — keep the user's packages list and catalog versions intact.
+        # Only the varlock entries required by this script are backfilled, and only
+        # when yq (go) is available; otherwise the file is left untouched.
 		if check_yq >/dev/null 2>&1; then
-			local dep
-			for dep in $CATALOG_DEPS; do
-				# yq treats keys with special chars as quoted; use the eval form.
-				if ! yq eval -e ".catalog.\"$dep\"" "$ws_file" >/dev/null 2>&1; then
-					yq eval ".catalog.\"$dep\" = \"\"" "$ws_file" -i 2>/dev/null || true
-				fi
-			done
-			# Ensure catalogMode and onlyBuiltDependencies exist.
-			yq eval ".catalogMode = \"strict\"" "$ws_file" -i 2>/dev/null || true
-			log_info "✓ Ensured catalog entries in existing pnpm-workspace.yaml"
+            local dep current
+            # Do not insert empty catalog entries for every dependency: an empty
+            # catalog value breaks installation as soon as a package.json references
+            # it with `catalog:`. Existing workspace catalogs remain user-managed;
+            # only varlock is backfilled because this script injects it directly.
+            for dep in varlock @varlock/nextjs-integration; do
+                current="$(yq eval '.catalog["'"$dep"'"]' "$ws_file" 2>/dev/null || true)"
+                if is_missing_or_empty_yaml_value "$current"; then
+                    if [[ "$dep" == "varlock" ]]; then
+                        yq eval '.catalog["'"$dep"'"] = "^1.26.0"' "$ws_file" -i 2>/dev/null || true
+                    else
+                        yq eval '.catalog["'"$dep"'"] = "^2.0.1"' "$ws_file" -i 2>/dev/null || true
+                    fi
+                fi
+            done
+
+            # Ensure catalogMode exists; onlyBuiltDependencies remains user-managed
+            # in pre-existing workspace files.
+            yq eval ".catalogMode = \"strict\"" "$ws_file" -i 2>/dev/null || true
+            current="$(yq eval '.catalog["varlock"]' "$ws_file" 2>/dev/null || true)"
+            if ! is_missing_or_empty_yaml_value "$current"; then
+                VARLOCK_CATALOG_READY=1
+            fi
+            log_info "✓ Ensured varlock catalog entries in existing pnpm-workspace.yaml"
 		else
 			log_warn "yq (go) unavailable — leaving existing pnpm-workspace.yaml untouched. Manually add the catalog block per the typescript-monorepo-best-practices bundle."
 		fi
 	fi
+}
+
+# Add varlock as a catalog reference only after the catalog entry is confirmed.
+# Existing workspaces may be unreadable when go-yq is unavailable; in that case
+# a pinned semver range is safer than a dangling `catalog:` reference.
+add_varlock_dependency() {
+    local pkg="$1"
+    if [[ "$VARLOCK_CATALOG_READY" == "1" ]]; then
+        yq eval '.dependencies += {"varlock": "catalog:"}' "$pkg" -i
+    else
+        yq eval '.dependencies += {"varlock": "^1.26.0"}' "$pkg" -i
+    fi
 }
 
 # Rewrite external dependency versions in package.json to "catalog:" references.
@@ -222,21 +269,41 @@ migrate_package_json_to_catalog() {
 		return 0
 	fi
 
+    local ws_root ws_file
+    ws_root="$(find_workspace_root "$project_path")"
+    ws_file="$ws_root/pnpm-workspace.yaml"
+    if [[ ! -f "$ws_file" ]]; then
+        log_warn "pnpm-workspace.yaml unavailable — cannot migrate package.json to catalog: references"
+        return 0
+    fi
+
 	log_info "Migrating package.json external deps to catalog: references"
-	local dep current
+    local dep current catalog_current skipped_count
+    skipped_count=0
 	for dep in $CATALOG_DEPS; do
+        # Never point package.json at a missing or empty catalog entry; that
+        # produces an unresolvable dependency under catalogMode: strict.
+        catalog_current="$(yq eval '.catalog["'"$dep"'"]' "$ws_file" 2>/dev/null || true)"
+        if is_missing_or_empty_yaml_value "$catalog_current"; then
+            skipped_count=$((skipped_count + 1))
+            continue
+        fi
+
 		# dependencies
-		current="$(yq eval ".dependencies.\"$dep\"" "$pkg" 2>/dev/null || echo "")"
+        current="$(yq eval '.dependencies["'"$dep"'"]' "$pkg" 2>/dev/null || echo "")"
 		if [[ -n "$current" && "$current" != "null" && "$current" != "catalog:"* && "$current" != "workspace:"* && "$current" != "github.com"* ]]; then
-			yq eval ".dependencies.\"$dep\" = \"catalog:\"" "$pkg" -i
+            yq eval '.dependencies["'"$dep"'"] = "catalog:"' "$pkg" -i
 		fi
 		# devDependencies
-		current="$(yq eval ".devDependencies.\"$dep\"" "$pkg" 2>/dev/null || echo "")"
+        current="$(yq eval '.devDependencies["'"$dep"'"]' "$pkg" 2>/dev/null || echo "")"
 		if [[ -n "$current" && "$current" != "null" && "$current" != "catalog:"* && "$current" != "workspace:"* && "$current" != "github.com"* ]]; then
-			yq eval ".devDependencies.\"$dep\" = \"catalog:\"" "$pkg" -i
+            yq eval '.devDependencies["'"$dep"'"] = "catalog:"' "$pkg" -i
 		fi
 	done
-	log_info "✓ Migrated package.json external deps to catalog: references"
+    if [[ "$skipped_count" -gt 0 ]]; then
+        log_warn "Skipped $skipped_count catalog migrations with missing or empty catalog versions"
+    fi
+    log_info "✓ Migrated package.json external deps to concrete catalog: references"
 }
 
 # Configure the build tool based on app_type / project_type per the
@@ -290,16 +357,17 @@ configure_nodejs_project() {
 
 	log_info "Configuring Node.js/TypeScript project (mode: $mode, app_type: $app_type)"
 
+    # Configure pnpm-workspace.yaml (catalog + supply-chain hardening) before
+    # package.json dependency injection so varlock can safely use `catalog:`.
+    configure_pnpm_workspace "$project_path" "$mode" "$app_type" "$project_type"
+
 	# Handle package.json
 	if [[ -f "$project_path/package.json" ]]; then
 		configure_package_json "$project_path" "$mode" "$app_type" "$project_type"
 	elif [[ "$mode" == "standardize" ]]; then
 		create_package_json "$project_path" "$mode" "$app_type" "$project_type"
+        configure_package_json "$project_path" "$mode" "$app_type" "$project_type"
 	fi
-
-	# Configure pnpm-workspace.yaml (catalog + supply-chain hardening).
-	# Always runs so the catalog exists even when package.json is not migrated.
-	configure_pnpm_workspace "$project_path" "$mode" "$app_type" "$project_type"
 
 	# Migrate package.json external deps to catalog: references. Gated by
 	# PROJECT_ADOPTER_CATALOG_REFS=1 — when unset, package.json versions are
@@ -501,7 +569,7 @@ add_standardize_package_json_deps() {
 		yq eval '.dependencies += {"bcryptjs": "*"}' "$project_path/package.json" -i
 		yq eval '.dependencies += {"class-variance-authority": "*"}' "$project_path/package.json" -i
 		yq eval '.dependencies += {"clsx": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"dotenv": "*"}' "$project_path/package.json" -i
+        add_varlock_dependency "$project_path/package.json"
 		yq eval '.dependencies += {"drizzle-kit": "*"}' "$project_path/package.json" -i
 		yq eval '.dependencies += {"jose": "*"}' "$project_path/package.json" -i
 		yq eval '.dependencies += {"lucide-react": "*"}' "$project_path/package.json" -i
@@ -617,6 +685,7 @@ add_adopt_package_json_deps() {
 		yq eval '.dependencies += {"next": "*"}' "$project_path/package.json" -i
 		yq eval '.dependencies += {"react": "*"}' "$project_path/package.json" -i
 		yq eval '.dependencies += {"typescript": "*"}' "$project_path/package.json" -i
+        add_varlock_dependency "$project_path/package.json"
 		yq eval '.dependencies += {"better-all": "github.com/shuding/better-all"}' "$project_path/package.json" -i
 
 		# Minimal dev dependencies (from boilerplate)

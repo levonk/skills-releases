@@ -65,8 +65,6 @@ detect_environment() {
 	# Priority order: direnv > devbox > mise > nix > nvm > poetry > pipenv > uv > asdf > docker-compose > native
 	if [[ -f ".envrc" ]] && command -v direnv &>/dev/null; then
 		echo "direnv"
-	elif [[ -f ".env" ]] && command -v direnv &>/dev/null; then
-		echo "direnv"
 	elif [[ -f "devbox.json" ]] && command -v devbox &>/dev/null; then
 		echo "devbox"
 	elif [[ -f "mise.toml" || -f ".mise.toml" ]] && command -v mise &>/dev/null; then
@@ -102,7 +100,7 @@ get_environment_info() {
 	env=$(detect_environment)
 	case "$env" in
 	"direnv")
-		echo "Direnv (.envrc/.env detected)"
+        echo "Direnv (.envrc detected)"
 		;;
 	"devbox")
 		echo "Devbox (devbox.json detected)"
@@ -238,11 +236,6 @@ calc_env_hash() {
 		config_file=".envrc"
 		if [[ -f "$config_file" ]]; then
 			hash_input="$env:$(sha256sum "$config_file" | cut -d' ' -f1)"
-		else
-			config_file=".env"
-			if [[ -f "$config_file" ]]; then
-				hash_input="$env:$(sha256sum "$config_file" | cut -d' ' -f1)"
-			fi
 		fi
 		;;
 	"devbox")
@@ -355,12 +348,6 @@ scan_environment_security() {
 			fi
 			if grep -q "curl.*|" "$config_file" 2>/dev/null; then
 				warnings+=("⚠️  WARNING: 'curl |' found in .envrc - potential pipe injection")
-			fi
-		elif [[ -f ".env" ]]; then
-			config_file=".env"
-			# Scan .env for dangerous patterns
-			if grep -q "rm -rf" "$config_file" 2>/dev/null; then
-				errors+=("⚠️  DANGEROUS: 'rm -rf' found in .env")
 			fi
 		fi
 		;;

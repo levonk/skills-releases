@@ -91,7 +91,7 @@ relevant outputs, not just the one file they were found in.
 
 ### Negation patterns
 
-Negation patterns (`!Cargo.lock`, `!.env.example`) found in deployed files
+Negation patterns (`!Cargo.lock`, `!.env.schema`, legacy `!.env.example`) found in deployed files
 are treated as patterns. They're added to concerns and preserved in
 gitignore-syntax outputs. For `.dockerignore` (no-negation mode), they're
 stripped with a warning.

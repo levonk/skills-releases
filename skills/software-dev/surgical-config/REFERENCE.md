@@ -470,8 +470,8 @@ sudo apt install sd
 # Regex patterns
 ./scripts/surgical-edit.sh config.conf 'port\s*=\s*\d+' 'port = 8080'
 
-# Multiple files (surgical-edit.sh handles file iteration)
-for file in *.env; do
+# Multiple schema/config files (surgical-edit.sh handles file iteration)
+for file in .env.schema config/*.conf; do
   ./scripts/surgical-edit.sh "$file" 'DEBUG=false' 'DEBUG=true'
 done
 

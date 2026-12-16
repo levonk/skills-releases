@@ -32,4 +32,5 @@ project migrations.
 * [Direnv Rustup Toolchains](direnv-rustup-toolchains.md) - direnv integration with rustup, automatic toolchain switching, PATH management, loading speed
 * [Multi-Language Devbox](multi-language-devbox.md) - Managing Python + Rust + Node in one devbox, PATH ordering, tree-sitter grammars, disk space
 * [Package Manager Command Discipline](package-manager-command-discipline.md) - Exact pnpm/uv command matrix; no npm/npx in pnpm workspaces, no bare pip in uv-managed Python environments
+* [Varlock Environment Schema Discipline](varlock-env-schema-discipline.md) - Committed `.env.schema` as source of truth; migration away from `.env.example` and dotenv; agent-safe load/run commands
 * [Diff Tooling Stack](diff-tooling-stack.md) - difftastic (AST diff engine via gitattributes) + delta (pager) + context-aware wrapper; agent vs human modes; git-apply compatibility failure and the --no-ext-diff / format-patch fix

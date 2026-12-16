@@ -28,4 +28,4 @@ Create, update, and optimize CLI programs and scripts for AI agent consumption. 
 
 - **Full skill**: [`skills/software-dev/cli-tool-upsert/SKILL.md`](skills/software-dev/cli-tool-upsert/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-15T22:55:39Z
+- **Generated**: 2026-12-16T06:03:25Z

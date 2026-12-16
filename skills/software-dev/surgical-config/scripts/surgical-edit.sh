@@ -1044,8 +1044,8 @@ Examples:
   # Code pattern editing
   $0 src/main.rs 'println!(:[args])' 'log::info!(:[args])'
 
-  # Text substitution
-  $0 .env 'DEBUG=false' 'DEBUG=true'
+  # Text substitution in committed nonsecret config/schema
+  $0 .env.schema 'DEBUG=false' 'DEBUG=true'
 
 Environment Setup:
   # Ensure environment is properly configured

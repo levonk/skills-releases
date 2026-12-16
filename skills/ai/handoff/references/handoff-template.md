@@ -303,7 +303,7 @@ what is missing and why the agent cannot generate or obtain it}
 - Run log: `.agents/log/{filename}.md` (if applicable)
 
 **How to unblock me:** {what to do after the action is taken — e.g.,
-"re-run the ai-upsert skill" or "tell me the API key is in `.env`"}
+"re-run the ai-upsert skill" or "add the API key through the project's varlock/secret-manager flow"}
 ```
 
 **Human handoff DoD** (single item):

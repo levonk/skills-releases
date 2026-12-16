@@ -1780,6 +1780,10 @@ Managing the three files separately causes drift. If you add a package to
 cryptic "command not found" minutes later instead of a clear config error. See
 `references/dev-env-coupling.md` for the full drift analysis.
 
+## Boundary: `.envrc` is not application env management
+
+This skill manages shell/environment activation (`direnv` + devbox), not application environment-variable schemas. Application config uses **varlock**: commit `.env.schema`, keep `.env`/`.env.local` gitignored, and never read raw env files in agent workflows. See `references/included/knowledge/dev-environment-practices/varlock-env-schema-discipline.md`. Do not hand-copy application env vars into `.envrc`; `.envrc` should only activate the developer environment and prime flow.
+
 ## Folding indexed AST tools into prime_impl
 
 `prime_impl` is the canonical warmup + indexing target per the Standard

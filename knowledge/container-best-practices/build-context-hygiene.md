@@ -62,6 +62,7 @@ build/
 # Environment
 .env
 .env.*
+!.env.schema
 !.env.example
 
 # IDE
@@ -73,6 +74,15 @@ Dockerfile
 docker-compose*.yml
 .dockerignore
 ```
+
+### `.env.schema` and no-negation generators
+
+`.env.schema` is non-secret and is required inside the build context whenever
+the containerized app resolves configuration at runtime. The example uses
+`!.env.schema` so the broad `.env.*` exclusion does not hide it. If a generated
+`.dockerignore` strips negations, do not assume the schema survived; use a more
+specific env-file exclusion list or copy the schema explicitly in the
+Dockerfile. Never solve this by copying `.env` or `.env.local` into the image.
 
 ### Why not enumerate COPY commands?
 

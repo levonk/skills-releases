@@ -280,7 +280,7 @@ analyze_missing_tool_documentation() {
 	done
 
 	# Check for configuration files without explanation
-	local config_files=(".env.example" "docker-compose.yml" "docker-compose.yaml" "k8s/" "terraform/" ".github/workflows/")
+  local config_files=(".env.schema" ".env.example" "docker-compose.yml" "docker-compose.yaml" "k8s/" "terraform/" ".github/workflows/")
 	for config in "${config_files[@]}"; do
 		if [[ -f "$config" ]] && ! grep -q -i "$config" "$file" 2>/dev/null; then
 			echo "  🔵 Configuration file not documented: $config"
@@ -484,10 +484,10 @@ analyze_repository_health() {
 
 	if [[ "$QUICK_MODE" == "true" ]]; then
 		# High-priority files only
-		files_to_analyze=("README.md" "package.json" ".gitignore" ".eslintrc*" "docker-compose.yml" "Dockerfile" "*.config.js" "*.config.ts")
+        files_to_analyze=("README.md" "package.json" ".gitignore" ".env.schema" ".eslintrc*" "docker-compose.yml" "Dockerfile" "*.config.js" "*.config.ts")
 	else
 		# Comprehensive analysis
-		files_to_analyze=("README.md" "AGENTS.md" "MEMORY.md" "TOOLS.md" "package.json" "*.json" "*.yml" "*.yaml" "*.js" "*.ts" "*.md" ".gitignore" ".env*" "Dockerfile" "docker-compose.*" ".eslintrc*" "*.config.*")
+        files_to_analyze=("README.md" "AGENTS.md" "MEMORY.md" "TOOLS.md" "package.json" "*.json" "*.yml" "*.yaml" "*.js" "*.ts" "*.md" ".gitignore" ".env.schema" "Dockerfile" "docker-compose.*" ".eslintrc*" "*.config.*")
 	fi
 
 	# Build find command with exclusions

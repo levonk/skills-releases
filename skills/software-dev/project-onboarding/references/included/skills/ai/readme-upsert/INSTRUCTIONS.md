@@ -2431,7 +2431,7 @@ The script above catches structural conflicts (broken links, duplicated text, wr
 - **Tech stack**: Package managers, languages, frameworks, runtime versions, build tools listed in README must match what's actually in config files (`devbox.json`, `package.json`, `Cargo.toml`, etc.) and what the code actually uses
 - **Commands**: Every command referenced in README (`just build`, `pnpm test`, `cargo run`, etc.) must actually exist in the Justfile/Makefile/package.json scripts — no phantom commands
 - **Directory structure**: Every directory named in README's Project Structure section must exist on disk; directories that exist but aren't mentioned should be evaluated for inclusion
-- **Port numbers, URLs, config paths**: Any concrete value mentioned in README must match what the code actually uses (check config files, source constants, `.env.example`)
+- **Port numbers, URLs, config paths**: Any concrete value mentioned in README must match what the code actually uses (check config files, source constants, `.env.schema` or legacy `.env.example`)
 - **Dependencies and requirements**: Runtime versions, required tools, minimum versions stated in README must match what config files pin and what the code requires
 - **Architecture decisions**: If README references or summarizes architecture, it must match both the code and any ADRs in `internal-docs/adr/`
 - **Out-of-scope claims**: If README references `internal-docs/oos/`, verify the OOS claims still hold — if the code now does something OOS says it doesn't, flag it

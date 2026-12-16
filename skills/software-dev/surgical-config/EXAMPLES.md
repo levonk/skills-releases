@@ -65,15 +65,19 @@ EOF
 ./scripts/surgical-edit.sh docker-compose.yml '.services.web.volumes += ["./src:/app/src"]'
 ```
 
-### Updating Environment Files
+### Updating Environment Schema Files
 
 ```bash
-# For .env files (simple text-based)
-./scripts/surgical-edit.sh .env 'DATABASE_URL=.*' 'DATABASE_URL=postgresql://localhost:5432/myapp'
+# For committed .env.schema files (simple text-based; nonsecret defaults only)
+./scripts/surgical-edit.sh .env.schema 'DATABASE_URL=.*' 'DATABASE_URL=postgresql://localhost:5432/myapp'
 
-# Add new environment variable
-./scripts/surgical-edit.sh .env 'end_of_file' 'REDIS_URL=redis://localhost:6379'
+# Add a new declared variable with a nonsecret default
+./scripts/surgical-edit.sh .env.schema 'end_of_file' 'REDIS_URL=redis://localhost:6379'
 ```
+
+Do not use surgical editing to read or write `.env` / `.env.local` secrets in
+agent workflows. Declare keys in `.env.schema`; resolve local values through
+varlock or the project's secret manager.
 
 ## Build Configuration Examples
 
@@ -129,9 +133,9 @@ EOF
 ./scripts/surgical-edit.sh docker-compose.yml '.services.api.build = "."'
 ./scripts/surgical-edit.sh docker-compose.yml '.services.api.ports = ["3000:3000"]'
 
-# 3. Add environment variables (text-based)
-./scripts/surgical-edit.sh .env 'end_of_file' 'MONGODB_URI=mongodb://localhost:27017/myapp'
-./scripts/surgical-edit.sh .env 'end_of_file' 'PORT=3000'
+# 3. Declare environment variables with nonsecret defaults (text-based)
+./scripts/surgical-edit.sh .env.schema 'end_of_file' 'MONGODB_URI=mongodb://localhost:27017/myapp'
+./scripts/surgical-edit.sh .env.schema 'end_of_file' 'PORT=3000'
 
 # 4. Update TypeScript config (semantic parser)
 ./scripts/surgical-edit.sh tsconfig.json '.compilerOptions.outDir = "./dist"'
@@ -350,7 +354,7 @@ The enhanced surgical-config Skill now supports:
 - **Templated Structured**: `*.json.jinja`, `*.yaml.jinja`, `*.xml.jinja`, `*.cfg.jinja`, etc.
 - **Structured**: `*.json`, `*.yaml`, `*.toml`, `*.xml`
 - **Code**: `*.rs`, `*.js`, `*.ts`, `*.py`, `*.go`, `*.java`, `*.php`, `*.rb`, etc.
-- **Configuration**: `*.env`, `*.conf`, `*.ini`, `*.cfg`, `*.properties`, `*.tfvars`, `*.hcl`
+- **Configuration**: `.env.schema`, `*.conf`, `*.ini`, `*.cfg`, `*.properties`, `*.tfvars`, `*.hcl`
 - **Markup**: `*.md`, `*.rst`, `*.tex`, `*.adoc`
 - **Data**: `*.csv`, `*.tsv`
 - **Binary Configs**: `*.plist`, `*.binary`

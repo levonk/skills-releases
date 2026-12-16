@@ -1,5 +1,18 @@
 # Directory Update Log
 
+## 2026-12-15
+
+* **Add**: [varlock-env-schema-discipline.md](varlock-env-schema-discipline.md) —
+  canonical use of varlock and committed `.env.schema` files for environment
+  variable documentation, typing, validation, and AI-safe inspection. Migrates
+  the project family away from `.env.example` as source of truth and direct
+  dotenv/dotenvx usage; documents Node.js adoption, pnpm command forms,
+  package overrides, encrypted local values, plugin-backed secrets, and agent
+  read/run boundaries. Grounded against varlock.dev documentation and the
+  upstream `dmno-dev/varlock` agent skill on 2026-12-15.
+* **Update**: Updated [index.md](index.md) and
+  [overview.md.tmpl](overview.md.tmpl) with the new concept.
+
 ## 2026-12-13
 
 * **Add**: [package-manager-command-discipline.md](package-manager-command-discipline.md) —

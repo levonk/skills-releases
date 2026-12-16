@@ -38,8 +38,6 @@ detect_environment() {
 	# Priority order: direnv > devbox > mise > nix > poetry > pipenv > uv > asdf > docker-compose > native
 	if [[ -f ".envrc" ]] && command -v direnv &>/dev/null; then
 		echo "direnv"
-	elif [[ -f ".env" ]] && command -v direnv &>/dev/null; then
-		echo "direnv"
 	elif [[ -f "devbox.json" ]] && command -v devbox &>/dev/null; then
 		echo "devbox"
 	elif [[ -f "mise.toml" || -f ".mise.toml" ]] && command -v mise &>/dev/null; then
@@ -73,7 +71,7 @@ get_environment_info() {
 	env=$(detect_environment)
 	case "$env" in
 	"direnv")
-		echo "Direnv (.envrc/.env detected)"
+        echo "Direnv (.envrc detected)"
 		;;
 	"devbox")
 		echo "Devbox (devbox.json detected)"

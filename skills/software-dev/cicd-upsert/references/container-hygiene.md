@@ -76,6 +76,7 @@ Always exclude at minimum:
 .local/
 .env
 .env.*
+!.env.schema
 .ssh/
 *.pem
 *.key

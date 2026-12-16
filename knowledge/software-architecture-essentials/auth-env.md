@@ -1,12 +1,12 @@
 ---
 type: Practice
 title: Authentication and Environment Management
-description: Detect CI/SSH/Docker/Codespaces, prevent browser auth in headless terminals, provide API key guidance, and centralize environment helpers.
-tags: [architecture, authentication, environment, ci, headless, api-keys]
+description: Detect CI/SSH/Docker/Codespaces, prevent browser auth in headless terminals, provide API key guidance, centralize environment helpers, and load application configuration through varlock-validated schemas.
+tags: [architecture, authentication, environment, ci, headless, api-keys, varlock]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-18"
-  last-used: "2026-07-18"
+  knowledge-basis: "2026-12-15"
+  last-used: "2026-12-15"
 ---
 
 # Authentication and Environment Management
@@ -17,6 +17,11 @@ date:
 - Prevent browser-based auth prompts in headless terminals.
 - Provide clear API key guidance and secure storage patterns.
 - Keep logic centralized; expose helpers for consumers to query environment.
+- Use varlock for application environment variables: `.env.schema` is the
+  committed source of truth, while `.env` and `.env.local` remain gitignored
+  local inputs. Agents inspect through `varlock load --agent` rather than raw
+  env-file reads. See
+  [Varlock Environment Schema Discipline](https://github.com/levonk/skills-releases/blob/main/knowledge/dev-environment-practices/varlock-env-schema-discipline.md).
 
 ## Why
 

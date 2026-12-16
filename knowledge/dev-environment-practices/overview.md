@@ -1,12 +1,12 @@
 ---
 type: Synthesis
 title: Dev Environment Practices Overview
-description: Synthesis of dev environment practices — Nix foundations, devbox migration, direnv auto-activation, just task runner, standard UX flow, package-manager command discipline, script generation bugs, and mandatory testing workflow.
-tags: [dev-environment, nix, devbox, direnv, just, developer-experience, package-management, overview, synthesis]
+description: Synthesis of dev environment practices — Nix foundations, devbox migration, direnv auto-activation, just task runner, standard UX flow, package-manager command discipline, varlock environment schemas, script generation bugs, and mandatory testing workflow.
+tags: [dev-environment, nix, devbox, direnv, just, developer-experience, package-management, varlock, environment-variables, overview, synthesis]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-12-13"
-  last-used: "2026-12-13"
+  knowledge-basis: "2026-12-15"
+  last-used: "2026-12-15"
 sources:
   - id: adr-20251219001-nix-direnv-dev-environment
     resource: internal-docs/adr/adr-20251219001-nix-direnv-dev-environment.md
@@ -151,7 +151,7 @@ workflow that gates all changes.
 ## The Dev Environment Evolution
 
 ```
-nix-flake → devbox → direnv → just → standard-ux-flow → package-manager-commands → testing-gates
+nix-flake → devbox → direnv → just → standard-ux-flow → package-manager-commands → env-schema → testing-gates
 ```
 
 Each phase has practices that prevent specific failure modes:
@@ -175,6 +175,7 @@ Each phase has practices that prevent specific failure modes:
 | Rust direnv | [Direnv Rustup Toolchains](direnv-rustup-toolchains.md) | Manual toolchain switching, stale CARGO_HOME, slow direnv loading |
 | Multi-Language | [Multi-Language Devbox](multi-language-devbox.md) | PATH conflicts between Rust/Node/Python, missing tree-sitter grammar support |
 | Language packages | [Package Manager Command Discipline](package-manager-command-discipline.md) | npm/pip-shaped instructions, bypassed lockfiles, host pollution, non-reproducible installs |
+| Env config | [Varlock Environment Schema Discipline](varlock-env-schema-discipline.md) | `.env.example` drift, unvalidated config, plaintext local secrets, agents reading raw env files |
 | Diff Tooling | [Diff Tooling Stack](diff-tooling-stack.md) | `git apply` failure from gitattributes-configured external diff drivers; losing structural diff by disabling difftastic globally |
 
 ## Scope

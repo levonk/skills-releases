@@ -1,12 +1,12 @@
 ---
 type: Synthesis
 title: Secrets Egress Security Overview
-description: Synthesis of secret management and egress security practices — hybrid vault storage, shared path cleanliness, Ansible vault distribution, iron-proxy egress firewall, and vault troubleshooting.
-tags: [secrets, vault, ansible, egress, security, iron-proxy, overview, synthesis]
+description: Synthesis of secret management and egress security practices — hybrid vault storage, varlock agent-safe environment secrets, shared path cleanliness, Ansible vault distribution, iron-proxy egress firewall, and vault troubleshooting.
+tags: [secrets, vault, ansible, egress, security, iron-proxy, varlock, environment-variables, overview, synthesis]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-17"
-  last-used: "2026-07-17"
+  knowledge-basis: "2026-12-15"
+  last-used: "2026-12-15"
 sources:
   - id: adr-20260624001-hybrid-sensitive-information-storage
     resource: shared/active/08-docs/adr/adr-20260624001-hybrid-sensitive-information-storage.md
@@ -17,6 +17,9 @@ sources:
   - id: vault-troubleshooting-section
     resource: Infrahub AGENTS.md
     title: 'vault troubleshooting section'
+  - id: varlock-secrets-guide
+    resource: https://varlock.dev/guides/secrets/
+    title: 'varlock secrets management guide'
 ---
 
 ---
@@ -150,12 +153,13 @@ distributed, and protected from leakage.
 ## The Security Stack
 
 ```
-hybrid-vault → shared-path-clean → ansible-distribution → egress-firewall → troubleshooting
+hybrid-vault → varlock-env-secrets → shared-path-clean → ansible-distribution → egress-firewall → troubleshooting
 ```
 
 | Phase | Practice | Prevents |
 |-------|----------|----------|
 | Storage | [Hybrid Vault Storage](hybrid-vault-storage.md) | Secret duplication, inconsistent rotation, scattered credentials |
+| App env secrets | [Varlock Agent-Safe Secrets](varlock-agent-safe-secrets.md) | Plaintext `.env` secrets, agent transcript leakage, unredacted logs, schema-less config |
 | Cleanliness | [Shared Path Cleanliness](shared-path-cleanliness.md) | Cross-client secret exposure, broken reusability |
 | Distribution | [Ansible Vault Distribution](ansible-vault-distribution.md) | Hardcoded secrets, insecure distribution |
 | Egress | [Iron-Proxy Egress Firewall](iron-proxy-egress-firewall.md) | Unauthorized outbound traffic, supply chain attacks |

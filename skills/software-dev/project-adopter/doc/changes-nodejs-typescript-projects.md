@@ -422,6 +422,7 @@ export default defineConfig({
 | **next** | `apply_surgical_configs()` - Node.js deps | * | React framework |
 | **react** | `apply_surgical_configs()` - Node.js deps | * | React library |
 | **typescript** | `apply_surgical_configs()` - Node.js deps | * | TypeScript runtime |
+| **varlock** | `apply_surgical_configs()` - Node.js deps | catalog: when confirmed; otherwise ^1.26.0 | Environment schema, validation, and secret-safe loading |
 | **better-all** | `apply_surgical_configs()` - Node.js deps | github.com/shuding/better-all | Better-all tools and utilities |
 
 ### Development Dependencies Added (Standardize Mode)
@@ -458,7 +459,8 @@ export default defineConfig({
 | **bcryptjs** | `apply_surgical_configs()` - Node.js deps | * | Password hashing |
 | **class-variance-authority** | `apply_surgical_configs()` - Node.js deps | * | CSS class utilities |
 | **clsx** | `apply_surgical_configs()` - Node.js deps | * | CSS class utilities |
-| **dotenv** | `apply_surgical_configs()` - Node.js deps | * | Environment variables |
+| **varlock** | `apply_surgical_configs()` - Node.js deps | catalog: when confirmed; otherwise ^1.26.0 | Environment schema, validation, and secret-safe loading |
+| **@varlock/nextjs-integration** | Agent-guided varlock setup (not automatic) | catalog: when confirmed; otherwise ^2.0.1 | Next.js-only varlock integration and `@next/env` replacement; add only for Next.js apps on Node.js 22+ after each app has its own `.env.schema` |
 | **drizzle-kit** | `apply_surgical_configs()` - Node.js deps | * | Database toolkit |
 | **jose** | `apply_surgical_configs()` - Node.js deps | * | JavaScript Object Signing |
 | **lucide-react** | `apply_surgical_configs()` - Node.js deps | * | Icon library |

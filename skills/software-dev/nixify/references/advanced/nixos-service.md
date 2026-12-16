@@ -255,11 +255,13 @@ deployment, there are two approaches:
    from the environment directly, as requested in issue #3738).
 
 **When the user requests environment-variable reading instead of `.env`
-files**: This is a source code change (e.g. replacing `dotenv/config`
-with direct `process.env` reads, or adding `dotenv` with
-`override: true`). It is out of scope for a nixify PR — the nixify PR
-packages and deploys the project as-is. Document the request in the
-orientation issue as a follow-up suggestion for the upstream project.
+files**: This is a source code change. The preferred upstream modernization
+is varlock: commit `.env.schema`, replace `dotenv/config` with
+`varlock/auto-load` or a framework integration, and run unintegrated
+processes through `varlock run -- <cmd>` when validated injection is needed.
+It is out of scope for a nixify PR — the nixify PR packages and deploys the
+project as-is. Document the request in the orientation issue as a follow-up
+suggestion for the upstream project rather than adding new dotenv usage.
 
 ## Daemon-specific notes (self-registering, agent-spawning daemons)
 

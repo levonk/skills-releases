@@ -1494,8 +1494,9 @@ git diff --cached | grep -E '(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|sk-[A-Za-z0-9
 If the scan returns matches:
 1. **Stop** — do not commit
 2. **Identify** which file(s) contain the secret
-3. **Redact** — replace the secret with `[REDACTED]` or move it to an
-   environment variable / `.env` file (which should already be gitignored)
+3. **Redact** — replace the secret with `[REDACTED]` or move it into the
+   project's varlock/secret-manager flow. Declare the variable in committed
+   `.env.schema`; never paste the value into prompts, docs, tickets, or commits.
 4. **Re-scan** to confirm no secrets remain
 5. **If a secret was already committed** in a prior commit, alert the user —
    the secret must be rotated, not just removed from history
@@ -1510,7 +1511,7 @@ never copy secret values into the document. Reference the source instead:
 DATABASE_URL=postgres://admin:s3cr3t@db.internal:5432/prod
 
 # Right
-DATABASE_URL is set in .env (gitignored) — see docs/deployment.md for setup
+DATABASE_URL is declared in .env.schema; resolve it through varlock — see docs/deployment.md for setup
 ```
 
 #### Tools

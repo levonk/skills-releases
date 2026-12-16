@@ -2761,7 +2761,7 @@ The script above catches structural conflicts (broken links, duplicated text, wr
 - **Tech stack**: Package managers, languages, frameworks, runtime versions, build tools listed in docs must match what's actually in config files (`devbox.json`, `package.json`, `Cargo.toml`, etc.) and what the code actually uses
 - **Commands**: Every command referenced in any doc (`just build`, `pnpm test`, `cargo run`, etc.) must actually exist in the Justfile/Makefile/package.json scripts — no phantom commands
 - **Directory structure**: Every directory named in any doc must exist on disk; directories that exist but aren't documented should be evaluated for inclusion
-- **Port numbers, URLs, config paths**: Any concrete value mentioned in docs must match what the code actually uses (check config files, source constants, `.env.example`)
+- **Port numbers, URLs, config paths**: Any concrete value mentioned in docs must match what the code actually uses (check config files, source constants, `.env.schema` or legacy `.env.example`)
 - **Dependencies and requirements**: Runtime versions, required tools, minimum versions stated in docs must match what config files pin and what the code requires
 - **Architecture decisions**: ADRs in `internal-docs/adr/` must match the architecture the code actually implements — if an ADR says "we chose PostgreSQL" but the code uses SQLite, that's a conflict
 - **Out-of-scope claims**: Files in `internal-docs/oos/` claim the repo does NOT do X — verify the code doesn't actually do X. If it now does, the OOS file is stale and must be updated or removed
