@@ -559,74 +559,74 @@ add_standardize_package_json_deps() {
 		fi
 
 		# Base dependencies (from boilerplate)
-		yq eval '.dependencies += {"next": "*"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"next": "^15.1.0"}' "$project_path/package.json" -i
 		yq eval '.dependencies += {"@job-aide/tools-platform-next-config": "workspace:*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"@antfu/ni": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"react": "*"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"@antfu/ni": "^0.21.0"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"react": "^18.3.1"}' "$project_path/package.json" -i
 		yq eval '.dependencies += {"better-auth": "^1.1.1"}' "$project_path/package.json" -i
 		yq eval '.dependencies += {"@better-auth/drizzle-adapter": "^1.5.0-beta.9"}' "$project_path/package.json" -i
 		yq eval '.dependencies += {"better-all": "github.com/shuding/better-all"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"bcryptjs": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"class-variance-authority": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"clsx": "*"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"bcryptjs": "^2.4.3"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"class-variance-authority": "^0.7.0"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"clsx": "^2.1.1"}' "$project_path/package.json" -i
         add_varlock_dependency "$project_path/package.json"
-		yq eval '.dependencies += {"drizzle-kit": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"jose": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"lucide-react": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"only-allow": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"postgres": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"radix-ui": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"server-only": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"stripe": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"swr": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"tailwind-merge": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"tailwindcss": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"tw-animate-css": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"typescript": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"zod": "*"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"drizzle-kit": "^0.30.0"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"jose": "^5.9.6"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"lucide-react": "^0.460.0"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"only-allow": "^1.2.1"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"postgres": "^3.4.5"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"radix-ui": "^1.0.0"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"server-only": "^0.0.1"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"stripe": "^17.4.0"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"swr": "^2.2.5"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"tailwind-merge": "^2.5.4"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"tailwindcss": "^3.4.15"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"tw-animate-css": "^1.0.0"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"typescript": "^7.0.2"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"zod": "^3.23.8"}' "$project_path/package.json" -i
 
 		# Base dev dependencies (from boilerplate)
-		yq eval '.devDependencies += {"@antfu/ni": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"@browserbasehq/stagehand": "*"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@antfu/ni": "^0.21.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@browserbasehq/stagehand": "^1.0.0"}' "$project_path/package.json" -i
 		yq eval '.devDependencies += {"@job-aide/tools-lint-eslint-config": "workspace:*"}' "$project_path/package.json" -i
 		yq eval '.devDependencies += {"@job-aide/tools-css-config": "workspace:*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"@tailwindcss/postcss": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"@testing-library/react": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"@testing-library/jest-dom": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"@testing-library/user-event": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"@types/node": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"@types/react": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"@types/react-dom": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"autoprefixer": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"eslint": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"eslint-config-next": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"globby": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"imagemin": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"imagemin-mozjpeg": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"imagemin-pngquant": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"imagemin-webp": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"jsdom": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"modern-errors": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"modern-errors-beautiful": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"modern-errors-bugs": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"modern-errors-clean": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"modern-errors-cli": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"modern-errors-process": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"modern-errors-serialize": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"modern-errors-winston": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"only-allow": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"postcss": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"skillman": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"skills-detector": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"tailwindcss": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"typescript": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"vitest": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"yakbak": "*"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@tailwindcss/postcss": "^4.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@testing-library/react": "^16.0.1"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@testing-library/jest-dom": "^6.6.3"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@testing-library/user-event": "^14.5.2"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@types/node": "^22.9.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@types/react": "^18.3.12"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@types/react-dom": "^18.3.1"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"autoprefixer": "^10.4.20"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"eslint": "^9.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"eslint-config-next": "^15.1.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"globby": "^14.0.2"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"imagemin": "^9.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"imagemin-mozjpeg": "^10.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"imagemin-pngquant": "^10.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"imagemin-webp": "^8.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"jsdom": "^25.0.1"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"modern-errors": "^7.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"modern-errors-beautiful": "^2.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"modern-errors-bugs": "^1.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"modern-errors-clean": "^2.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"modern-errors-cli": "^1.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"modern-errors-process": "^3.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"modern-errors-serialize": "^4.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"modern-errors-winston": "^2.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"only-allow": "^1.2.1"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"postcss": "^8.4.49"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"skillman": "^0.1.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"skills-detector": "^0.1.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"tailwindcss": "^3.4.15"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"typescript": "^7.0.2"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"vitest": "^2.1.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"yakbak": "^1.0.0"}' "$project_path/package.json" -i
 
 		# App-type specific dependencies
 		case "$app_type" in
 		"web")
-			yq eval '.dependencies += {"@next/font": "*"}' "$project_path/package.json" -i
+			yq eval '.dependencies += {"@next/font": "^15.1.0"}' "$project_path/package.json" -i
 			;;
 		"cli")
 			yq eval '.dependencies += {"commander": "^9.0.0"}' "$project_path/package.json" -i
@@ -641,7 +641,7 @@ add_standardize_package_json_deps() {
 		case "$project_type" in
 		"frontend-web")
 			if [[ -f "$project_path/next.config.js" ]]; then
-				yq eval '.dependencies += {"@next/font": "*"}' "$project_path/package.json" -i
+				yq eval '.dependencies += {"@next/font": "^15.1.0"}' "$project_path/package.json" -i
 			fi
 			;;
 		"api-service")
@@ -682,22 +682,22 @@ add_adopt_package_json_deps() {
 		fi
 
 		# Minimal essential dependencies (from boilerplate)
-		yq eval '.dependencies += {"next": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"react": "*"}' "$project_path/package.json" -i
-		yq eval '.dependencies += {"typescript": "*"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"next": "^15.1.0"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"react": "^18.3.1"}' "$project_path/package.json" -i
+		yq eval '.dependencies += {"typescript": "^7.0.2"}' "$project_path/package.json" -i
         add_varlock_dependency "$project_path/package.json"
 		yq eval '.dependencies += {"better-all": "github.com/shuding/better-all"}' "$project_path/package.json" -i
 
 		# Minimal dev dependencies (from boilerplate)
-		yq eval '.devDependencies += {"@types/node": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"@types/react": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"@types/react-dom": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"eslint": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"eslint-config-next": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"skillman": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"skills-detector": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"typescript": "*"}' "$project_path/package.json" -i
-		yq eval '.devDependencies += {"vitest": "*"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@types/node": "^22.9.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@types/react": "^18.3.12"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"@types/react-dom": "^18.3.1"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"eslint": "^9.0.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"eslint-config-next": "^15.1.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"skillman": "^0.1.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"skills-detector": "^0.1.0"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"typescript": "^7.0.2"}' "$project_path/package.json" -i
+		yq eval '.devDependencies += {"vitest": "^2.1.0"}' "$project_path/package.json" -i
 
 		log_info "✓ Added adopt dependencies to package.json"
 	else
@@ -738,21 +738,21 @@ create_package_json() {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "next": "*",
-    "react": "*",
-    "typescript": "*",
+    "next": "^15.1.0",
+    "react": "^18.3.1",
+    "typescript": "^7.0.2",
     "better-all": "github.com/shuding/better-all"
   },
   "devDependencies": {
-    "@types/node": "*",
-    "@types/react": "*",
-    "@types/react-dom": "*",
-    "eslint": "*",
-    "eslint-config-next": "*",
-    "skillman": "*",
-    "skills-detector": "*",
-    "typescript": "*",
-    "vitest": "*"
+    "@types/node": "^22.9.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^15.1.0",
+    "skillman": "^0.1.0",
+    "skills-detector": "^0.1.0",
+    "typescript": "^7.0.2",
+    "vitest": "^2.1.0"
   },
   "devEngines": {
     "runtime": {
@@ -773,7 +773,7 @@ create_package_json() {
 }
 EOF
 
-		log_info "✓ Created package.json (external deps use catalog: — see pnpm-workspace.yaml)"
+		log_info "✓ Created package.json (external deps pinned to catalog versions — see pnpm-workspace.yaml)"
 	fi
 }
 

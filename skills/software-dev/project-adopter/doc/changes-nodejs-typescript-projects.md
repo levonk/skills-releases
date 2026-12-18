@@ -25,7 +25,7 @@ Projects are detected as Node.js/TypeScript when they contain:
 {
   "packages": [
     "just", "yq-go", "jq", "ripgrep", "fd", "bat",
-    "nodejs_22", "pnpm", "typescript", "eslint", "prettier", "jest"
+    "nodejs_22", "pnpm", "typescript", "eslint", "prettier", "vitest"
   ]
 }
 ```
@@ -35,7 +35,7 @@ Projects are detected as Node.js/TypeScript when they contain:
 {
   "packages": [
     "just", "yq-go", "jq", "ripgrep", "fd", "bat",
-    "nodejs_22", "pnpm", "typescript", "eslint", "prettier", "jest",
+    "nodejs_22", "pnpm", "typescript", "eslint", "prettier", "vitest",
     "playwright", "tailwindcss", "postcss", "vite", "webpack", "rollup", "esbuild"
   ]
 }
@@ -412,16 +412,15 @@ export default defineConfig({
 | **typescript** | `apply_surgical_configs()` - Node.js deps | ^7.0.2 | TypeScript compiler |
 | **eslint** | `apply_surgical_configs()` - Node.js deps | ^8.0.0 | Code linting |
 | **prettier** | `apply_surgical_configs()` - Node.js deps | ^3.0.0 | Code formatting |
-| **jest** | `apply_surgical_configs()` - Node.js deps | ^29.0.0 | Testing framework |
-| **@types/jest** | `apply_surgical_configs()` - Node.js deps | ^29.0.0 | Jest type definitions |
+| **vitest** | `apply_surgical_configs()` - Node.js deps | ^2.1.0 | Testing framework |
 
 ### Runtime Dependencies Added (Adopt Mode)
 
 | Dependency | Source of Truth | Version | Purpose |
 |-----------|------------------|--------|---------|
-| **next** | `apply_surgical_configs()` - Node.js deps | * | React framework |
-| **react** | `apply_surgical_configs()` - Node.js deps | * | React library |
-| **typescript** | `apply_surgical_configs()` - Node.js deps | * | TypeScript runtime |
+| **next** | `apply_surgical_configs()` - Node.js deps | ^15.1.0 | React framework |
+| **react** | `apply_surgical_configs()` - Node.js deps | ^18.3.1 | React library |
+| **typescript** | `apply_surgical_configs()` - Node.js deps | ^7.0.2 | TypeScript runtime |
 | **varlock** | `apply_surgical_configs()` - Node.js deps | catalog: when confirmed; otherwise ^1.26.0 | Environment schema, validation, and secret-safe loading |
 | **better-all** | `apply_surgical_configs()` - Node.js deps | github.com/shuding/better-all | Better-all tools and utilities |
 
@@ -448,9 +447,9 @@ export default defineConfig({
 
 | Dependency | Source of Truth | Version | Purpose |
 |-----------|------------------|--------|---------|
-| **next** | `apply_surgical_configs()` - Node.js deps | * | React framework |
-| **react** | `apply_surgical_configs()` - Node.js deps | * | React library |
-| **typescript** | `apply_surgical_configs()` - Node.js deps | * | TypeScript runtime |
+| **next** | `apply_surgical_configs()` - Node.js deps | ^15.1.0 | React framework |
+| **react** | `apply_surgical_configs()` - Node.js deps | ^18.3.1 | React library |
+| **typescript** | `apply_surgical_configs()` - Node.js deps | ^7.0.2 | TypeScript runtime |
 | **better-all** | `apply_surgical_configs()` - Node.js deps | github.com/shuding/better-all | Better-all tools and utilities |
 | **better-auth** | `apply_surgical_configs()` - Node.js deps | ^1.1.1 | Authentication library |
 | **@better-auth/drizzle-adapter** | `apply_surgical_configs()` - Node.js deps | ^1.5.0-beta.9 | Drizzle adapter for better-auth |
@@ -527,18 +526,21 @@ module.exports = {
 }
 ```
 
-### jest.config.js (Created if missing)
-```javascript
-module.exports = {
-  preset: 'ts-jest',
-  testEnvironment: 'node',
-  roots: ['<rootDir>/src'],
-  testMatch: ['**/__tests__/**/*.ts', '**/?(*.)+(spec|test).ts'],
-  collectCoverageFrom: [
-    'src/**/*.ts',
-    '!src/**/*.d.ts'
-  ]
-};
+### vitest.config.mts (Created if missing, standardize mode)
+```typescript
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    setupFiles: ['./vitest.setup.ts'],
+    include: ['src/**/*.{test,spec}.{js,ts,jsx,tsx}'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html', 'lcov']
+    }
+  }
+});
 ```
 
 ## README.md Sections
@@ -610,7 +612,7 @@ node_modules/            # Dependencies (auto-generated)
 ```
 
 ## Testing Strategy
-- **Unit tests**: `just test` (Jest)
+- **Unit tests**: `just test` (Vitest)
 - **Integration tests**: `just test:integration`
 - **E2E tests**: `just test:e2e` (Playwright)
 - **Type checking**: `just typecheck`
@@ -640,7 +642,7 @@ tests/                   # Test files
 ### Configuration Files
 - **package.json** - Dependencies and scripts
 - **tsconfig.json** - TypeScript configuration
-- **jest.config.js** - Test configuration
+- **vitest.config.mts** - Test configuration
 - **.eslintrc.js** - Linting configuration
 - **tailwind.config.js** - CSS framework configuration
 - **next.config.js** - Next.js configuration (if applicable)
@@ -650,10 +652,10 @@ tests/                   # Test files
 - **TypeScript** - Type-safe JavaScript
 - **ESLint** - Code linting
 - **Prettier** - Code formatting
-- **Jest** - Testing framework
+- **Vitest** - Testing framework
 
 ### Testing Strategy
-- **Unit tests**: `just test` (Jest)
+- **Unit tests**: `just test` (Vitest)
 - **Integration tests**: `just test:integration`
 - **E2E tests**: `just test:e2e` (Playwright)
 - **Type checking**: `just typecheck`
@@ -681,7 +683,7 @@ watch_file pnpm-lock.yaml
 ## Mode-Specific Differences
 
 ### Adopt Mode (Conservative)
-- **Essential packages only** - Node.js, TypeScript, ESLint, Prettier, Jest
+- **Essential packages only** - Node.js, TypeScript, ESLint, Prettier, Vitest
 - **Basic configuration** - Minimal tsconfig, eslint, prettier configs
 - **Standard scripts** - dev, build, test, lint, typecheck
 - **Preserves existing** - Won't override existing configurations
@@ -714,7 +716,7 @@ just loop
 - **Node version mismatch** - Ensure Node.js 22+ in devbox.json
 - **pnpm not found** - Check devbox shell environment
 - **TypeScript errors** - Verify tsconfig.json configuration
-- **Test failures** - Check Jest configuration
+- **Test failures** - Check Vitest configuration
 
 ## Related Documentation
 

@@ -1175,7 +1175,7 @@ generate_devbox_json() {
 
 	# Add language-specific packages based on detection
 	if echo "$DETECTED_BUILD_SYSTEMS" | grep -q "pnpm\|npm\|yarn\|bun"; then
-		language_packages='"nodejs_22", "pnpm", "typescript", "eslint", "prettier", "jest"'
+		language_packages='"nodejs_22", "pnpm", "typescript", "eslint", "prettier", "vitest"'
 
 		# Add web-specific tooling for web applications
 		if [[ "$DETECTED_APP_TYPE" == "web" ]] || [[ "$DETECTED_PROJECT_TYPE" == *"frontend-web"* ]] || [[ "$DETECTED_PROJECT_TYPE" == *"fullstack-web"* ]]; then
