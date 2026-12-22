@@ -1,12 +1,12 @@
 ---
 type: Practice
 title: Vault Troubleshooting
-description: Common vault corruption issues (odd-length hex strings, mixed format, wrong password), git history recovery, Docker-based vault editing with directory mount for atomic replace.
+description: Common vault corruption issues (odd-length hex strings, mixed format, wrong password), git history recovery, lineage-safe refresh, and Docker-based vault editing with directory mount for atomic replace.
 tags: [ansible-vault, troubleshooting, corruption, recovery, docker, git-history]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-17"
-  last-used: "2026-07-17"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 sources:
   - id: vault-troubleshooting-and-agent-workflow-sections
     resource: Infrahub AGENTS.md
@@ -48,8 +48,10 @@ ansible-vault view <vault-file> --vault-password-file ~/.ansible/vault_password
 
 ### Docker-Based Vault Editing
 
-When the agent needs a secret added/changed, provide the user with a `docker run`
-command for interactive `ansible-vault edit`:
+When the agent needs a secret added/changed, first complete the lineage-safe
+refresh preflight in [Ansible Vault Distribution](ansible-vault-distribution.md).
+Then provide the user with a `docker run` command for interactive
+`ansible-vault edit`:
 
 ```bash
 docker run --rm -it \
@@ -72,6 +74,8 @@ busy`). Mounting the directory lets the atomic replace work normally.
 - **Never** decrypt → edit → re-encrypt manually (corruption risk)
 - **Never** store secrets in plaintext files while waiting for the user
 - **Never** print the secret value after the user adds it
+- **Never** overwrite a dirty or divergent vault blob while refreshing from
+  `main`/`master`; stop and reconcile the plaintext key union instead
 
 ## Related Concepts
 

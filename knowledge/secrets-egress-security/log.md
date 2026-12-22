@@ -1,5 +1,15 @@
 # Directory Update Log
 
+## 2026-12-22
+
+* **Update**: Expanded [ansible-vault-distribution.md](ansible-vault-distribution.md)
+  with the generated-secret handoff protocol: exact key name, complete
+  generation command, expanded vault path, file-scoped canonical-branch refresh,
+  containerized vault edit command, and no-secret-in-chat handling.
+* **Update**: Updated [vault-troubleshooting.md](vault-troubleshooting.md) to
+  require the lineage-safe refresh before Docker-based editing and to prohibit
+  overwriting dirty or divergent vault blobs.
+
 ## 2026-12-15
 
 * **Add**: [varlock-agent-safe-secrets.md](varlock-agent-safe-secrets.md) —

@@ -36,13 +36,13 @@ description: >-
   they want executed. Do NOT trigger on quick fixes, single-file edits, bug
   fixes with a known root cause, or questions about how something works —
   this skill is for multi-step project execution, not trivial changes.
-version: 1.16.1
+version: 1.16.2
 user-invocable: true
 disable-model-invocation: true
 date:
   created: "2026-07-11"
-  knowledge-basis: "2026-12-13"
-  last-used: "2026-09-29"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 tags:
   - "ai/skill"
   - "execution"

@@ -34,4 +34,4 @@ Systematic development workflow for AI agents with ticket management, reflection
 
 - **Full skill**: [`skills/software-dev/ai-development-loop/SKILL.md`](skills/software-dev/ai-development-loop/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-22T02:21:10Z
+- **Generated**: 2026-12-22T10:09:32Z

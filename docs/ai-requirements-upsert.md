@@ -30,4 +30,4 @@ Create, update, and maintain a durable requirements ledger that tracks the evolv
 
 - **Full skill**: [`skills/ai/requirements-upsert/SKILL.md`](skills/ai/requirements-upsert/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-22T02:21:10Z
+- **Generated**: 2026-12-22T10:09:32Z

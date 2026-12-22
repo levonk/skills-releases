@@ -1,11 +1,11 @@
 ---
 name: container-service-deploy
-description: Deploy multi-container services using docker-compose (local/dev) or Ansible docker_container (production). Use when composing services, writing docker-compose.yml, creating Ansible roles for container deployment, or deciding between compose and Ansible for a deployment target. Covers service structure, networking, volumes, health checks, env var naming, and security hardening. Do NOT trigger on image building (use container-image-build), Kubernetes manifest authoring, or bare-metal service management.
-version: 1.0.0
+description: Deploy multi-container services using docker-compose (local/dev) or Ansible docker_container (production). Use when composing services, writing docker-compose.yml, creating Ansible roles for container deployment, or deciding between compose and Ansible for a deployment target. Covers service structure, networking, volumes, health checks, env var naming, vault secret handoff, and security hardening. Do NOT trigger on image building (use container-image-build), Kubernetes manifest authoring, or bare-metal service management.
+version: 1.1.0
 date:
   created: "2026-07-09"
-  knowledge-basis: "2026-07-09"
-  last-used: "2026-07-09"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 tags:
   - "container"
   - "docker-compose"
@@ -21,6 +21,9 @@ see-also:
   - skill: container-image-build
     relationship: complement
     description: "Builds the images this skill deploys"
+  - knowledge: secrets-egress-security
+    relationship: "bundled-dependency"
+    description: "Bundled via includeTree for offline availability. Provides the generated-secret vault handoff protocol, including complete generation-command requirements, safe canonical-branch refresh, and Dockerized vault edit handoff used by the Ansible deployment branch"
 
 ---
 

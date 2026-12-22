@@ -1391,6 +1391,8 @@ description: Container build strategy principles — pre-built first, multi-arch
 - **`--push` is required for multi-platform builds.** `docker buildx build --load` only works for a single platform. Multi-platform builds must use `--push` to a registry — the local Docker image store cannot hold a multi-arch manifest.
 
 
+references/included/knowledge/secrets-egress-security/
+
 # Container Service Deploy
 
 Deploy multi-container services. Two branches: docker-compose for local
@@ -1520,6 +1522,7 @@ require the agent to check something the scripts cannot verify.
 - [ ] **[manual]** The playbook uses `community.docker.docker_container` — never docker-compose or systemd in production (Branch B)
 - [ ] **[manual]** Container restart logic and port collision detection are present (Branch B)
 - [ ] **[manual]** Env vars are string-converted (not raw dicts) per the Ansible module requirements (Branch B)
+- [ ] **[manual]** If a locally generated vault secret was required, the handoff included the exact key name, complete generation command, expanded vault path, non-destructive canonical-branch refresh confirmation, and full containerized edit command (Branch B)
 
 ### Not Done (common false-completion signals)
 

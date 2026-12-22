@@ -29,4 +29,4 @@ Wrap bash tool calls with an environment wrapper (devbox, mise, flox, direnv, or
 
 - **Full skill**: [`skills/software-dev/shell-wrapper/SKILL.md`](skills/software-dev/shell-wrapper/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-22T02:21:10Z
+- **Generated**: 2026-12-22T10:09:32Z

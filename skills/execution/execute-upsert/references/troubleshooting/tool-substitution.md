@@ -70,7 +70,7 @@ a literal `--` through to the script; write `pnpm test --run`, not
 
 | Disallowed / Wrong | Sanctioned | Notes |
 |---|---|---|
-| `ansible-vault edit` (in subagent) | Escalate to user | Subagents have no interactive TTY. |
+| `ansible-vault edit` (in subagent) | Escalate to user with the generated-secret vault handoff | Subagents have no interactive TTY. The escalation must include the exact key name, a complete generation command (prefix/length/format), the expanded vault path, proof of a non-destructive canonical `main`/`master` vault refresh, and the full containerized edit command with the vault directory mounted. |
 | Decrypt → edit → re-encrypt manually | Escalate to user | Corruption risk. |
 
 ## See Also

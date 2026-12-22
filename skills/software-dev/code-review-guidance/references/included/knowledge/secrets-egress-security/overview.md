@@ -1,12 +1,12 @@
 ---
 type: Synthesis
 title: Secrets Egress Security Overview
-description: Synthesis of secret management and egress security practices — hybrid vault storage, varlock agent-safe environment secrets, shared path cleanliness, Ansible vault distribution, iron-proxy egress firewall, and vault troubleshooting.
+description: Synthesis of secret management and egress security practices — hybrid vault storage, varlock agent-safe environment secrets, shared path cleanliness, Ansible vault distribution with generated-secret handoff, iron-proxy egress firewall, and vault troubleshooting.
 tags: [secrets, vault, ansible, egress, security, iron-proxy, varlock, environment-variables, overview, synthesis]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-12-15"
-  last-used: "2026-12-15"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 sources:
   - id: adr-20260624001-hybrid-sensitive-information-storage
     resource: shared/active/08-docs/adr/adr-20260624001-hybrid-sensitive-information-storage.md
@@ -161,9 +161,9 @@ hybrid-vault → varlock-env-secrets → shared-path-clean → ansible-distribut
 | Storage | [Hybrid Vault Storage](hybrid-vault-storage.md) | Secret duplication, inconsistent rotation, scattered credentials |
 | App env secrets | [Varlock Agent-Safe Secrets](varlock-agent-safe-secrets.md) | Plaintext `.env` secrets, agent transcript leakage, unredacted logs, schema-less config |
 | Cleanliness | [Shared Path Cleanliness](shared-path-cleanliness.md) | Cross-client secret exposure, broken reusability |
-| Distribution | [Ansible Vault Distribution](ansible-vault-distribution.md) | Hardcoded secrets, insecure distribution |
+| Distribution | [Ansible Vault Distribution](ansible-vault-distribution.md) | Hardcoded secrets, insecure distribution, unsafe vault handoff |
 | Egress | [Iron-Proxy Egress Firewall](iron-proxy-egress-firewall.md) | Unauthorized outbound traffic, supply chain attacks |
-| Recovery | [Vault Troubleshooting](vault-troubleshooting.md) | Vault corruption, lost passwords, broken decryption |
+| Recovery | [Vault Troubleshooting](vault-troubleshooting.md) | Vault corruption, lost passwords, stale-lineage clobbering |
 | Regex DoS | [Regex DoS Prevention](regex-dos-prevention.md) | Catastrophic backtracking in user-supplied regex, DFA memory blowup |
 | Traversal | [Path Traversal in Scanners](path-traversal-in-scanners.md) | Path traversal in file scanning, symlink following, cross-platform risks |
 | Config Injection | [TOML Config Injection](toml-config-injection.md) | TOML injection via crafted values, world-writable config files, unsafe env expansion |

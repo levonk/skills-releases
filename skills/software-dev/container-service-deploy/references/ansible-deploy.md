@@ -174,6 +174,36 @@ some_secret: "{{ vault_service_api_key | default('') }}"
 
 - **Do not** put vault fallbacks in `defaults/main.yml` — keep defaults vault-free.
 
+### Generated-Secret Vault Handoff
+
+When deployment needs a password/key that can be generated locally, do not
+print the value and do not edit the vault yourself. Before asking the user to
+edit the vault, provide all of the following:
+
+1. The exact vault key name (for example, `vault_service_api_key`).
+2. A fully copyable generation command that includes any required prefix,
+   length, alphabet, encoding, and output format. Use `openssl rand -hex 32`
+   for an unprefixed 256-bit hex secret unless the service requires otherwise;
+   add prefixes explicitly, for example
+   `printf 'svc_%s\n' "$(openssl rand -hex 32)"`.
+3. The expanded absolute path of the vault file.
+4. Confirmation that the vault blob was refreshed from canonical
+   `main`/`master` without overwriting dirty or divergent local changes.
+5. The complete interactive edit command — preferably Dockerized — with the
+   vault directory mounted, not just the file.
+6. A YAML insertion template such as
+   `vault_service_api_key: "<paste generated value here>"`.
+
+For third-party-issued credentials (Cloudflare, GitHub, provider consoles),
+provide the service's credential creation/retrieval instructions instead of
+generating a local substitute.
+
+The full protocol and the safe file-scoped refresh shell block are bundled at
+`references/included/knowledge/secrets-egress-security/ansible-vault-distribution.md`.
+Apply that protocol before every vault handoff. If the vault file is dirty or
+its local lineage differs from the merge-base blob, stop and reconcile; never
+overwrite it to make the refresh pass.
+
 ## Avoiding Deprecation Warnings
 
 Use the dict-style `ansible_facts` access instead of the shorthand:
