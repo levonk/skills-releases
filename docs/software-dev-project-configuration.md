@@ -36,4 +36,4 @@ Configure existing projects with compatible preferences without overwriting esta
 
 - **Full skill**: [`skills/software-dev/project-configuration/SKILL.md`](skills/software-dev/project-configuration/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-18T00:28:47Z
+- **Generated**: 2026-12-22T02:21:10Z

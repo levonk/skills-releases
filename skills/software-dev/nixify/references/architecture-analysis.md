@@ -118,10 +118,9 @@ note the override in the PR body.
 
 **CRITICAL**: Before proceeding with a source build, check if the project publishes prebuilt release tarballs. This is the preferred approach as it preserves exact layout and avoids complex builds.
 
-```bash
-curl -s "https://api.github.com/repos/<owner>/<repo>/releases/latest" | jq -r '.assets[].name'
-curl -s "https://api.github.com/repos/<owner>/<repo>/releases" | jq -r '.[].assets[].name' | grep -E "(linux|darwin|windows|musl)"
-```
+Use `scripts/check-releases.sh <owner> <repo> '<target_platforms_json>'` rather than hand-rolling API queries. It selects the newest stable non-draft, non-prerelease, non-preview release that carries an installable artifact; matches CLI archives and desktop installers (`.AppImage`, `.deb`, `.dmg`, `.app.tar.gz`) to platforms; and surfaces verification companions (`SHA256SUMS`, per-file `.sha256`, detached `.sig`) separately from installable assets.
+
+**Stable-release authority:** never treat the first entry in `/releases` — or a checked-in manifest — as authoritative. Preview releases are often newer than stable even when the maintainer forgot to set GitHub's prerelease flag, and desktop release pipelines often inject versions externally (stable release `v1.0.19` while `tauri.conf.json` still says `1.0.1`). For prebuilt flakes, consume `latest_stable_release`/`latest_release` from the script and keep the full tag for download URLs. If `release_selection=non_prerelease_fallback`, inspect the tag manually because the project does not use a semver-shaped stable tag.
 
 **If prebuilt release tarballs exist:**
 - Use fetchurl approach (see `references/flake-templates/prebuilt-tarball.md`)
@@ -367,6 +366,10 @@ reports:
 - `signals`: array of `{ signal, source, detail }` for each detection signal
 - `subagent_checks`: array of strings for non-deterministic checks the subagent
   must verify (build order, bun requirement, git cargo dep hashes)
+- `tauri_completeness`: for Tauri projects, the authoritative bundle artifact
+  inventory — every `bundle.externalBin`, every `bundle.resources` entry,
+  `build.beforeBuildCommand`, and helper scripts that download, compile, or
+  stage resource-tree binaries
 
 **Decision tree:**
 
@@ -412,6 +415,20 @@ similar) that orchestrates the multi-toolchain build in a specific order:
 The Nix derivation's `preBuild` must reproduce this order before
 `cargo-tauri.hook` runs `cargo build`. The subagent validation from Step 5
 confirms the exact order by reading the project's build script.
+
+**The artifact-completeness challenge:**
+
+Build order is necessary but not sufficient. `bundle.externalBin` and
+`bundle.resources` are part of the application contract: missing one sidecar or
+resource tree can still produce a binary that launches while core functionality
+is broken. Treat Step 5's `tauri_completeness` as an authoritative inventory.
+For every item, prove how the offline Nix build produces or stages it: compile
+the component in a separate derivation, replace a network download with a
+fixed-output fetch, or copy a generated resource before `cargo-tauri.hook` runs.
+Wrapper scripts must be inspected recursively — one `beforeBuildCommand` can
+invoke several `scripts/build-*.mjs` helpers. Do not stop after the first
+sidecar; enumerate the final executable/resource filenames expected in the
+bundled output.
 
 **Git cargo dependencies:**
 
@@ -716,6 +733,34 @@ Nix-Rust packaging gaps from the project source:
    signal (e.g. a project that shells out to `ffmpeg` or `imagemagick`).
 
 ---
+
+## Rust Native `-sys` Build Inputs
+
+Rust native build inputs cannot be determined reliably from direct
+`Cargo.toml` dependencies alone. Crates such as `aws-lc-sys`, `openssl-sys`,
+`libgit2-sys`, and `libssh2-sys` are often transitive entries in `Cargo.lock`,
+and their build scripts invoke C toolchains or library discovery inside the
+offline Nix sandbox.
+
+Run `scripts/detect-native-build-inputs.sh <project-dir>` for Rust and Tauri
+projects. It scans root/workspace `Cargo.toml` files plus lockfiles and emits
+`native_build_inputs`, `build_inputs`, `devbox_packages`, per-crate
+`sources`, and `requires_manual_feature_check`. High-signal mappings:
+
+- `aws-lc-sys` / `aws-lc-rs` → `cmake` in `nativeBuildInputs` (commonly
+  transitive through rustls; missing it fails even when direct dependencies
+  never mention CMake)
+- `openssl-sys` / `openssl` → `pkg-config` + `openssl` unless the vendored
+  feature is enabled
+- `libgit2-sys` / `libssh2-sys` → inspect vendored features; otherwise link
+  the corresponding native library plus OpenSSL/zlib
+- `prost-build` / `protobuf-src` → make `protobuf`/`protoc` available at
+  build time unless generated protobufs are vendored
+
+Merge the result into the derivation, `devShells.default`, and `devbox.json`.
+When `requires_manual_feature_check=true`, inspect resolved Cargo features —
+the correct answer depends on whether the project chose a vendored or system
+native library mode.
 
 ## Runtime dlopen'd and GUI Library Dependencies
 

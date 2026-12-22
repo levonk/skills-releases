@@ -71,6 +71,9 @@ name: Nix flake
 #   4. nix build .#source (if #source output exists) — the from-source
 #      build path realises for the runner's system. Skip if the flake
 #      does not expose a #source output.
+#   5. auxiliary host package outputs — desktop/prebuilt artifacts such as
+#      AppImage/deb/dmg outputs are built with --no-link when present. Their
+#      fixed-output hashes are not exercised by building only #default.
 
 on:
   # Manual trigger — run before cutting a release or after significant
@@ -138,6 +141,25 @@ jobs:
           else
             echo "No #source output — skipping"
           fi
+
+      - name: nix build auxiliary host outputs
+        # `flake check --no-build` evaluates but does not realise fixed-output
+        # fetchers. Build every other package output for this runner's system
+        # so desktop/prebuilt artifacts are validated instead of only the
+        # default/source pair. Aliases are cheap: Nix deduplicates the same
+        # derivation in the local cache. Do not execute these outputs — GUI
+        # apps and installer artifacts often have no safe --help path.
+        run: |
+          set -euo pipefail
+          system="$(nix eval --raw --impure --expr builtins.currentSystem)"
+          nix eval --json ".#packages.$system" --apply builtins.attrNames |
+            jq -r '.[] | select(. != "default" and . != "source")' |
+            while read -r output; do
+              [ -n "$output" ] || continue
+              echo "::group::nix build .#$output"
+              nix build ".#$output" --no-link --print-build-logs
+              echo "::endgroup::"
+            done
 ```
 
 **Customization notes:**
@@ -183,7 +205,7 @@ jobs:
   ```
   `macos-26` is ARM (aarch64-darwin), `macos-26-intel` is Intel (x86_64-darwin). This is the only way CI can catch the class of hash mismatch that the Archon PR #2131 ASSET_MAP omission caused. When GitHub Actions decommissions `macos-26-intel` (estimated ~Nov 2028 per [actions/runner-images#13739](https://github.com/actions/runner-images/issues/13739)), the `self-prune` job in the single-file workflow (see [Self-Pruning on Runner Decommission](#self-pruning-on-runner-decommission) below) comments out the Intel entry and swaps `x86_64-darwin` source-build FOD hashes to `lib.fakeHash` automatically.
 - Replace `--version` with the project's actual smoke command (e.g. `--help`, `--version`, or a no-op subcommand). The point is to exec the patched binary end-to-end.
-- The `#source` build step uses `jq` to detect whether the output exists before building. If the project's runner doesn't have `jq`, install it first or replace the check with `nix build .#source 2>/dev/null || true` (less precise but functional).
+- The `#source` build step uses `jq` to detect whether the output exists before building. If the project's runner doesn't have `jq`, install it first or replace the check with `nix build .#source 2>/dev/null || true` (less precise but functional). The auxiliary-output loop also uses `jq`; GitHub-hosted runners provide it, but self-hosted runners may need it installed.
 - **MANDATORY — pin all third-party actions to commit SHAs**: Replace every `<*-sha>` placeholder and `# v<N>` comment with the actual commit SHA and version tag before posting the PR. Mutable refs (`@v6`, `@main`) allow a compromised maintainer account to repoint the ref to malicious code that executes in the workflow. This is especially critical when the workflow grants `id-token: write` (required by some caching actions for OIDC token exchange) — a mutable ref + OIDC permission means arbitrary code can request GitHub OIDC tokens. Automated reviewers (Greptile, CodeQL) flag this as a P2 security issue. Resolve the current SHA for a tag via:
   ```bash
   gh api repos/<owner>/<repo>/git/refs/tags/<tag> --jq '.object.sha'

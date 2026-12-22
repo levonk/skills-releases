@@ -60,4 +60,4 @@ Orchestrate full onboarding for a new project or a newly selected AI model: runs
 
 - **Full skill**: [`skills/software-dev/project-onboarding/SKILL.md`](skills/software-dev/project-onboarding/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-18T00:28:47Z
+- **Generated**: 2026-12-22T02:21:10Z

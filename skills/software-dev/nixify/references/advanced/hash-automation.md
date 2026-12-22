@@ -123,20 +123,63 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           token = os.environ["GH_TOKEN"]
           req = urllib.request.Request(
-              f"https://api.github.com/repos/{repo}/releases/latest",
+              f"https://api.github.com/repos/{repo}/releases?per_page=100",
               headers={
                   "Accept": "application/vnd.github+json",
                   "Authorization": f"Bearer {token}",
                   "X-GitHub-Api-Version": "2022-11-28",
               })
           with urllib.request.urlopen(req) as r:
-              release = json.load(r)
+              releases = json.load(r)
+
+          # /releases/latest is not sufficient for projects whose preview
+          # releases are not marked with GitHub's prerelease flag. Apply the
+          # same stable-selection contract as check-releases.sh: ignore drafts,
+          # prereleases, preview/nightly/canary/rc-style identities, and feed
+          # releases with no installable artifact.
+          def installable_asset(name):
+              n = name.lower()
+              return (n.endswith((".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".zip", ".dmg", ".deb", ".appimage"))
+                      and not n.endswith(".sig"))
+
+          def preview_identity(rel):
+              text = f"{rel.get('tag_name', '')} {rel.get('name') or ''}".lower()
+              return re.search(r"(^|[^a-z0-9])(preview|nightly|canary|alpha|beta|rc|dev|snapshot)([^a-z0-9]|$)", text) is not None
+
+          def feed_identity(rel):
+              text = f"{rel.get('tag_name', '')} {rel.get('name') or ''}".lower()
+              return re.search(r"(^|[^a-z0-9])(stable-feed|preview-feed|updater-feed)([^a-z0-9]|$)", text) is not None
+
+          candidates = [
+              rel for rel in releases
+              if not rel.get("draft")
+              and not rel.get("prerelease")
+              and not preview_identity(rel)
+              and not feed_identity(rel)
+              and any(installable_asset(a["name"]) for a in rel.get("assets", []))
+          ]
+          if not candidates:
+              raise SystemExit("no stable non-preview release with an installable asset found")
+          # Prefer a semver-shaped stable tag even when a newer non-semver
+          # non-prerelease exists. This mirrors check-releases.sh: non-semver
+          # tags are only a fallback for projects that do not publish semver
+          # releases at all.
+          def stable_tag(rel):
+              return re.search(r"(^|[^0-9])v?[0-9]+\.[0-9]+\.[0-9]+$", rel.get("tag_name", "")) is not None
+          stable_candidates = [rel for rel in candidates if stable_tag(rel)]
+          release = (stable_candidates or candidates)[0]
           tag = release["tag_name"]
-          version = tag.lstrip("v")
+          version_match = re.search(r"v?([0-9]+\.[0-9]+\.[0-9]+)$", tag)
+          version = version_match.group(1) if version_match else tag.lstrip("v")
           # Drop sibling checksum files (.sha256) so a tarball substring does
           # not also match its "<tarball>.sha256" companion (cargo-dist etc.).
+          def verification_companion(name):
+              n = name.lower()
+              return (n.endswith((".sha256", ".sig"))
+                      or n in ("sha256sums", "sha256sums.txt"))
+
           names = {a["name"] for a in release["assets"]
-                   if not a["name"].endswith(".sha256")}
+                   if not verification_companion(a["name"])}
           asset_map = {}
           for line in os.environ["ASSET_MAP"].splitlines():
               line = line.strip()
@@ -144,7 +187,28 @@ jobs:
                   continue
               sys_, sub = line.split("|", 1)
               asset_map[sys_.strip()] = sub.strip()
-          # Reverse-check guard: flag any .tar.gz/.zip release asset that no
+
+          # Parse aggregate SHA256SUMS/SHA256SUMS.txt before pinning. The
+          # standard format is `<hex>  <filename>` (sometimes with a binary-mode
+          # `*filename` or a `./filename` prefix). Per-file <asset>.sha256
+          # siblings remain the fallback.
+          expected_hashes = {}
+          sums_asset = next(
+              (a for a in release["assets"]
+               if re.fullmatch(r"(?i)sha256sums(\.txt)?", a["name"])), None)
+          if sums_asset:
+              sums_url = sums_asset.get("browser_download_url") or (
+                  f"https://github.com/{repo}/releases/download/{tag}/{sums_asset['name']}")
+              with urllib.request.urlopen(sums_url) as r:
+                  for line in r.read().decode().splitlines():
+                      parts = line.split(None, 1)
+                      if len(parts) == 2 and re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+                          checksum_name = parts[1].strip().lstrip("*")
+                          if checksum_name.startswith("./"):
+                              checksum_name = checksum_name[2:]
+                          expected_hashes[checksum_name] = "sha256:" + parts[0].lower()
+
+          # Reverse-check guard: flag any installable archive/installer release asset that no
           # ASSET_MAP substring matches. If a project ships for 4 platforms
           # but ASSET_MAP only lists 3, the omitted platform's hash goes stale
           # while its URL still gets the version bump — users on that platform
@@ -159,7 +223,7 @@ jobs:
           matched_subs = set(asset_map.values())
           unmatched = [
               name for name in sorted(names)
-              if name.endswith((".tar.gz", ".zip"))
+              if name.lower().endswith((".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".zip", ".appimage", ".deb", ".dmg"))
               and not any(sub in name for sub in matched_subs)
               and not any(ign in name.lower() for ign in IGNORED)
           ]
@@ -206,8 +270,14 @@ jobs:
           first_sub = asset_map[first_sys]
           first_match = match_one(first_sys, first_sub)
           first_url = f"https://github.com/{repo}/releases/download/{tag}/{first_match}"
-          first_out = json.loads(subprocess.check_output(
-              ["nix", "store", "prefetch-file", "--json", "--hash-type", "sha256", first_url]))
+          first_expected = expected_hashes.get(first_match)
+          if not first_expected and f"{first_match}.sha256" in {a["name"] for a in release["assets"]}:
+              with urllib.request.urlopen(f"{first_url}.sha256") as r:
+                  first_expected = "sha256:" + r.read().decode().split()[0]
+          first_cmd = ["nix", "store", "prefetch-file", "--json", "--hash-type", "sha256"]
+          if first_expected:
+              first_cmd += ["--expected-hash", first_expected]
+          first_out = json.loads(subprocess.check_output(first_cmd + [first_url]))
           first_sri = first_out["hash"]
 
           src = open("flake.nix").read()
@@ -247,6 +317,9 @@ jobs:
           src, n = re.subn(r'version = "[^"]*";', f'version = "{version}";', src, count=1)
           if n > 0:
               print(f"bumped version to {version}")
+          src, n_tag = re.subn(r'releaseTag = "[^"]*";', f'releaseTag = "{tag}";', src, count=1)
+          if n_tag > 0:
+              print(f"bumped releaseTag to {tag}")
           for sys_, sub in asset_map.items():
               match = match_one(sys_, sub)
               url = f"https://github.com/{repo}/releases/download/{tag}/{match}"
@@ -258,8 +331,8 @@ jobs:
               # gives an independent expected hash; nix store prefetch-file
               # verifies the download against it and fails on mismatch. See the
               # CodeRabbit review on pnpm PR #14255.
-              expected = None
-              if f"{match}.sha256" in {a["name"] for a in release["assets"]}:
+              expected = expected_hashes.get(match)
+              if not expected and f"{match}.sha256" in {a["name"] for a in release["assets"]}:
                   with urllib.request.urlopen(f"{url}.sha256") as r:
                       hexd = r.read().decode().split()[0]
                   expected = "sha256:" + hexd
@@ -387,12 +460,14 @@ jobs:
             x86_64-darwin|x86_64-apple-darwin
             aarch64-darwin|aarch64-apple-darwin
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          echo "VERSION=$version" >> "$GITHUB_ENV"
+          set -euo pipefail
           python3 <<'PYEOF'
           import json, os, re, subprocess, urllib.request
           tag = os.environ["GITHUB_REF_NAME"]
-          version = tag.lstrip("v")
+          version_match = re.search(r"v?([0-9]+\.[0-9]+\.[0-9]+)$", tag)
+          version = version_match.group(1) if version_match else tag.lstrip("v")
+          with open(os.environ["GITHUB_ENV"], "a") as env_file:
+              env_file.write(f"VERSION={version}\n")
           event = json.load(open(os.environ["GITHUB_EVENT_PATH"]))
           asset_map = {}
           for line in os.environ["ASSET_MAP"].splitlines():
@@ -401,9 +476,31 @@ jobs:
                   continue
               sys_, sub = line.split("|", 1)
               asset_map[sys_.strip()] = sub.strip()
+          def verification_companion(name):
+              n = name.lower()
+              return (n.endswith((".sha256", ".sig"))
+                      or n in ("sha256sums", "sha256sums.txt"))
+
           names = {a["name"] for a in event["release"]["assets"]
-                   if not a["name"].endswith(".sha256")}
-          # Reverse-check guard: flag any .tar.gz/.zip release asset that no
+                   if not verification_companion(a["name"])}
+          expected_hashes = {}
+          sums_asset = next(
+              (a for a in event["release"]["assets"]
+               if re.fullmatch(r"(?i)sha256sums(\.txt)?", a["name"])), None)
+          if sums_asset:
+              repo_for_url = os.environ["GITHUB_REPOSITORY"]
+              sums_url = sums_asset.get("browser_download_url") or (
+                  f"https://github.com/{repo_for_url}/releases/download/{tag}/{sums_asset['name']}")
+              with urllib.request.urlopen(sums_url) as r:
+                  for line in r.read().decode().splitlines():
+                      parts = line.split(None, 1)
+                      if len(parts) == 2 and re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+                          checksum_name = parts[1].strip().lstrip("*")
+                          if checksum_name.startswith("./"):
+                              checksum_name = checksum_name[2:]
+                          expected_hashes[checksum_name] = "sha256:" + parts[0].lower()
+
+          # Reverse-check guard: flag any installable archive/installer release asset that no
           # ASSET_MAP substring matches. See Template A for full rationale.
           # Nix does not support native Windows (only WSL), so Windows
           # .zip assets are always intentionally excluded from the flake.
@@ -411,7 +508,7 @@ jobs:
           matched_subs = set(asset_map.values())
           unmatched = [
               name for name in sorted(names)
-              if name.endswith((".tar.gz", ".zip"))
+              if name.lower().endswith((".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".zip", ".appimage", ".deb", ".dmg"))
               and not any(sub in name for sub in matched_subs)
               and not any(ign in name.lower() for ign in IGNORED)
           ]
@@ -440,15 +537,20 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           src = open("flake.nix").read()
           src, n = re.subn(r'version = "[^"]*";', f'version = "{version}";', src, count=1)
-          if n != 1:
-              raise SystemExit('could not find version = "..." in flake.nix')
+          if n > 0:
+              print(f"bumped version to {version}")
+          else:
+              print("no hardcoded version field found; refreshing hashes only")
+          src, n_tag = re.subn(r'releaseTag = "[^"]*";', f'releaseTag = "{tag}";', src, count=1)
+          if n_tag > 0:
+              print(f"bumped releaseTag to {tag}")
           for sys_, sub in asset_map.items():
               match = match_one(sys_, sub)
               url = f"https://github.com/{repo}/releases/download/{tag}/{match}"
               # Cross-check against the published .sha256 sibling asset before
               # pinning the hash. See Template A for full rationale.
-              expected = None
-              if f"{match}.sha256" in {a["name"] for a in event["release"]["assets"]}:
+              expected = expected_hashes.get(match)
+              if not expected and f"{match}.sha256" in {a["name"] for a in event["release"]["assets"]}:
                   with urllib.request.urlopen(f"{url}.sha256") as r:
                       hexd = r.read().decode().split()[0]
                   expected = "sha256:" + hexd
@@ -525,7 +627,8 @@ generated.
 
           repo = os.environ["GITHUB_REPOSITORY"]
           tag = os.environ["RELEASE_TAG"]
-          version = tag.lstrip("v")
+          version_match = re.search(r"v?([0-9]+\.[0-9]+\.[0-9]+)$", tag)
+          version = version_match.group(1) if version_match else tag.lstrip("v")
           print(f"Updating prebuilt hashes for {tag} (version {version})")
 
           # Fetch the release to get asset names + checksum files for cross-check
@@ -548,7 +651,13 @@ generated.
               "aarch64-darwin":  "aarch64-apple-darwin",
           }
 
-          asset_names = {a["name"] for a in release["assets"]}
+          def verification_companion(name):
+              n = name.lower()
+              return (n.endswith((".sha256", ".sig"))
+                      or n in ("sha256sums", "sha256sums.txt"))
+
+          asset_names = {a["name"] for a in release["assets"]
+                         if not verification_companion(a["name"])}
 
           # Parse SHA256SUMS.txt for cross-check (catches corrupted/replaced artifacts).
           # Many release workflows generate a single SHA256SUMS.txt file containing all
@@ -556,24 +665,49 @@ generated.
           # both are supported, see the Customization notes below.
           sha256sums_url = next(
               (a["browser_download_url"] for a in release["assets"]
-               if a["name"] == "SHA256SUMS.txt"), None)
+               if re.fullmatch(r"(?i)sha256sums(\.txt)?", a["name"])), None)
           expected_hashes = {}
           if sha256sums_url:
               with urllib.request.urlopen(sha256sums_url) as r:
                   for line in r.read().decode().splitlines():
                       parts = line.split(None, 1)
-                      if len(parts) == 2:
-                          expected_hashes[parts[1].strip()] = "sha256:" + parts[0]
+                      if len(parts) == 2 and re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+                          checksum_name = parts[1].strip().lstrip("*")
+                          if checksum_name.startswith("./"):
+                              checksum_name = checksum_name[2:]
+                          expected_hashes[checksum_name] = "sha256:" + parts[0].lower()
+
+          # Reverse-check guard: even though this job is triggered by the
+          # project's own release workflow, a newly added platform artifact can
+          # still be omitted from the flake's asset map. Fail closed instead of
+          # updating only the older subset. Windows artifacts are intentionally
+          # ignored because Nix does not support native Windows.
+          IGNORED = ("musl", "pnpr-", "-source", "source-code", "win32", "win-x64", "win-arm64")
+          matched_subs = set(asset_map.values())
+          unmatched = [
+              name for name in sorted(asset_names)
+              if name.lower().endswith((".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".zip", ".appimage", ".deb", ".dmg"))
+              and not any(sub in name for sub in matched_subs)
+              and not any(ign in name.lower() for ign in IGNORED)
+          ]
+          if unmatched:
+              plats = ", ".join(unmatched)
+              raise SystemExit(
+                  f"RELEASE ASSET COMPLETENESS CHECK FAILED: release {tag} has "
+                  f"platform archives not covered by the asset map: {plats}. "
+                  f"Add them to the asset map or the hash for those platforms "
+                  f"will go stale while the URL gets the version bump. The map "
+                  f"currently covers: {sorted(asset_map.keys())}")
 
           # match_one(): fail closed when an asset-map substring matches 0 or
           # >1 release assets (same rationale as Templates A/B — FluidVoice
-          # PR #1160). Keeps the archive-suffix filter (.tar.gz and .zip —
-          # .app zips ship as .zip): checksum siblings and non-archive
-          # assets never count as matches.
+          # PR #1160). Keeps the archive/installer suffix filter (.tar.gz, .zip,
+          # .AppImage, .deb, .dmg — .app zips ship as .zip): checksum/signature
+          # companions and non-installable assets never count as matches.
           def match_one(sys_, sub):
               matches = sorted(
                   n for n in asset_names
-                  if sub in n and n.endswith((".tar.gz", ".zip")))
+                  if sub in n and n.lower().endswith((".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".zip", ".appimage", ".deb", ".dmg")))
               if len(matches) != 1:
                   raise SystemExit(
                       f"asset selector '{sub}' for {sys_} matched "
@@ -583,6 +717,15 @@ generated.
               return matches[0]
 
           src = open("flake.nix").read()
+          # Static prebuilt flakes carry `version` (and sometimes `releaseTag`
+          # for nonstandard tags) in flake.nix. Refresh those fields when
+          # present; dynamic-version flakes simply skip the rewrite.
+          src, n_version = re.subn(r'version = "[^"]*";', f'version = "{version}";', src, count=1)
+          if n_version > 0:
+              print(f"bumped version to {version}")
+          src, n_tag = re.subn(r'releaseTag = "[^"]*";', f'releaseTag = "{tag}";', src, count=1)
+          if n_tag > 0:
+              print(f"bumped releaseTag to {tag}")
           for sys_, sub in asset_map.items():
               match = match_one(sys_, sub)
               url = f"https://github.com/{repo}/releases/download/{tag}/{match}"
@@ -649,7 +792,7 @@ generated.
 - **`ref: github.event.repository.default_branch`** — the checkout targets the default branch (where `flake.nix` lives), not the release tag. The release tag may not have `flake.nix` if the flake was added after the tag was cut.
 - **`RELEASE_TAG` from the workflow env** — the tag is already available as `env.RELEASE_TAG` (or `github.ref_name` for tag-push triggers). No need to query the GitHub API for the latest release.
 - **SHA256SUMS.txt cross-check** — the release job that creates the release also generates `SHA256SUMS.txt`. The hash-update job can fetch and parse it for cross-checking, catching corrupted or replaced artifacts before pinning. See the Customization notes below for both checksum formats.
-- **No version bump** — when the flake reads `version` from `Cargo.toml`/`package.json` (the recommended pattern), the version is already correct after the release-prep PR bumped the manifest. The hash-update job only refreshes the per-platform hashes, not the version. If the flake uses a hardcoded `version` field, add a `re.subn` for `version = "..."` as in Templates A and B.
+- **Version/releaseTag refresh when present** — dynamic-version flakes skip the rewrite because there is no hardcoded field. Static prebuilt flakes get `version` refreshed from the trailing semantic version in the release tag, and a hardcoded `releaseTag` is refreshed to the full tag. This matters for desktop pipelines that inject versions externally or use tags such as `desktop-v1.0.19`: the manifest may be stale, but the release artifact remains authoritative.
 
 **When to prefer Template C over Template A:**
 - The project owns its release workflow (the nixify PR can add a job to it)
@@ -662,9 +805,10 @@ generated.
 - The maintainer prefers a decoupled workflow that doesn't touch the release pipeline
 
 **Customization notes (all templates):**
-- `ASSET_MAP`: one `system|substring` per line. The substring must uniquely match the release asset filename for that system (e.g. `x86_64-unknown-linux-musl`). **Enforced in code** — the `match_one()` helper fails the workflow closed when a selector matches 0 or >1 assets, and the error message tells the maintainer to make the substring more specific. A `next()`-style first-match would pin a nondeterministic pick (the asset name collection is a set), so a selector that accidentally matches two assets could write the wrong hash into both entries — see FluidVoice PR #1160 (Codex P2, fixed in `05b5bb2b`). **Inspect the project's release assets to fill this in — it is the only project-specific input.** Sibling checksum files ending in `.sha256` are filtered out automatically, so a `foo.tar.gz` substring will not also match its `foo.tar.gz.sha256` companion (common with cargo-dist releases). **The ASSET_MAP MUST include every platform the project ships a binary asset for.** The script includes a reverse-check guard that fails the workflow if it detects platform archives (`.tar.gz`/`.zip`) not covered by any ASSET_MAP substring — this prevents the omission class of bug where a platform's hash goes stale while its URL gets the version bump (see Archon PR #2131 feedback: omitting `x86_64-darwin` from ASSET_MAP broke Intel Macs with a hash mismatch that CI could not catch). The guard has an explicit ignore list (`musl`, `pnpr-`, `-source`, `source-code`) for non-platform archives that should not trigger the check.
-- **`.sha256` cross-check**: Templates A and B fetch the published `<asset>.sha256` sibling file (when present), convert the hex digest to SRI format (`sha256:` + hex), and pass it as `--expected-hash` to `nix store prefetch-file`. Template C supports both this format and `SHA256SUMS.txt` (see below). This fails the workflow if the downloaded artifact's hash does not match the published checksum — catching corrupted or replaced release artifacts before the hash is pinned to `flake.nix`.
-- **`SHA256SUMS.txt` cross-check** (Template C): Many release workflows generate a single `SHA256SUMS.txt` file (via `sha256sum -- *.tar.gz > SHA256SUMS.txt`) containing all checksums in the standard `<hex>  <filename>` format, rather than per-file `<asset>.sha256` siblings. Template C's script parses this file into a `{filename: "sha256:<hex>"}` map and uses it for the `--expected-hash` cross-check. Both formats are supported — the script tries `SHA256SUMS.txt` first, then falls back to per-file `.sha256` siblings. If neither is present, the hash is pinned without a cross-check (same as Templates A and B when no `.sha256` siblings exist).
+- `ASSET_MAP`: one `system|substring` per line. The substring must uniquely match the release asset filename for that system (e.g. `x86_64-unknown-linux-musl`). **Enforced in code** — the `match_one()` helper fails the workflow closed when a selector matches 0 or >1 assets, and the error message tells the maintainer to make the substring more specific. A `next()`-style first-match would pin a nondeterministic pick (the asset name collection is a set), so a selector that accidentally matches two assets could write the wrong hash into both entries — see FluidVoice PR #1160 (Codex P2, fixed in `05b5bb2b`). **Inspect the project's release assets to fill this in — it is the only project-specific input.** Sibling checksum/signature files ending in `.sha256` or `.sig`, plus aggregate `SHA256SUMS` files, are filtered out automatically, so a `foo.tar.gz` substring will not also match its `foo.tar.gz.sha256` companion (common with cargo-dist releases) or a detached updater signature. **The ASSET_MAP MUST include every platform the project ships a binary asset for.** The script includes a reverse-check guard that fails the workflow if it detects platform archives/installers (`.tar.gz`/`.zip`/`.AppImage`/`.deb`/`.dmg`) not covered by any ASSET_MAP substring — this prevents the omission class of bug where a platform's hash goes stale while its URL gets the version bump (see Archon PR #2131 feedback: omitting `x86_64-darwin` from ASSET_MAP broke Intel Macs with a hash mismatch that CI could not catch). The guard has an explicit ignore list (`musl`, `pnpr-`, `-source`, `source-code`) for non-platform archives that should not trigger the check.
+- **Checksum cross-check**: all templates first look for an aggregate `SHA256SUMS`/`SHA256SUMS.txt` asset and then fall back to per-file `<asset>.sha256` siblings. They convert the hex digest to Nix's colon form (`sha256:` + hex) and pass it as `--expected-hash` to `nix store prefetch-file`. This fails the workflow if the downloaded artifact's hash does not match the published checksum — catching corrupted or replaced release artifacts before the hash is pinned to `flake.nix`.
+- **`SHA256SUMS.txt` format**: many release workflows generate a single aggregate file (via `sha256sum -- *.tar.gz > SHA256SUMS.txt`) containing all checksums in the standard `<hex>  <filename>` format. Entries may carry binary-mode `*` or relative-path `./` prefixes; the templates normalize both before matching release asset names. If neither aggregate nor per-file checksums are present, the hash is pinned without a cross-check.
+- **Nonstandard release tags**: the templates extract the trailing semantic version for the Nix `version` field (`desktop-v1.0.19` -> `1.0.19`) but always use the full tag in download URLs. If the flake has an explicit `releaseTag = "..."` binding, the automation refreshes it to the full tag; do not assume `v${version}` is universally correct.
 - `base: master`: change to `main` if the project's default branch is `main`.
 - `if: github.repository == '<owner>/<repo>'` (Template A): prevents the scheduled job from running on forks. Replace with the upstream owner/repo.
 - The script targets the `assets = { "<system>" = { file = ...; sha256 = ...; }; }` shape from the Prebuilt Tarball Flake template. For other flake shapes, adapt the regex.
@@ -672,6 +816,8 @@ generated.
 - `nix store prefetch-file` requires Nix >= 2.20; `cachix/install-nix-action` (SHA-pinned) installs a recent release.
 - PRs opened by `GITHUB_TOKEN` (all templates) do not trigger downstream CI workflows. The diff is a version bump plus per-platform hash refresh with no source changes. **Review the diff before merging** — do not self-declare "safe to merge as-is" in the PR body. If CI on the bump PR is required, use a PAT for `peter-evans/create-pull-request` (but that reintroduces secret-management burden).
 - To make it fully hands-off, add a final `gh pr merge --merge --auto` step (with `env: GH_TOKEN: ${{{ "{{" }}} secrets.GITHUB_TOKEN {{{ "}}" }}}`) or enable auto-merge on the branch via repository settings. **Only do this if the project explicitly accepts auto-merged hash bumps** — some maintainers consider unreviewed merges a security concern (Archon PR #2131 feedback cited the `contents: write` + `pull-requests: write` self-declared unreviewed-merge path as a declining reason).
+- **Verification companions are part of the completeness model**: `SHA256SUMS`/`SHA256SUMS.txt` and per-file `<asset>.sha256` are expected-hash inputs, and detached `<asset>.sig` files are signature metadata. None of them are installable platform assets, none may satisfy an `ASSET_MAP` selector, and none should be omitted from the release audit. The templates parse aggregate checksums first and then fall back to per-file `.sha256` siblings. If a `.sig` exists and the project publishes the verification key/format (Tauri updater minisign public key, GPG key, cosign bundle, etc.), add a verification step before pinning and fail the workflow on mismatch. If the key or format is not machine-verifiable, document that residual risk explicitly in the orientation issue and PR body; do not silently treat the `.sig` as proof of verification.
+- **Repo-policy-aware DCO signoff**: before finalizing the `peter-evans/create-pull-request` step, inspect the repository's contribution policy for a DCO requirement (`.github/dco.yml`, a `DCO` file, `CONTRIBUTING*` sign-off instructions, or an installed DCO/status check). When required, set the action's `signoff: true` input or append the exact required `Signed-off-by:` trailer using the automation identity. When no policy requires it, do not add a noise signoff. Never invent a human maintainer identity for the trailer.
 - **MANDATORY — pin all third-party actions to commit SHAs**: Same rule as the nix.yml template above. Replace every `<*-sha>` placeholder and `# v<N>` comment with the actual commit SHA and version tag. These workflows grant `contents: write` and `pull-requests: write` — a mutable ref compromise could push arbitrary commits or open PRs against the repo. Resolve SHAs via `gh api repos/<owner>/<repo>/git/refs/tags/<tag> --jq '.object.sha'`.
 
 ### npm Registry Tarball Variant (`flake_type=npm_registry_tarball`)

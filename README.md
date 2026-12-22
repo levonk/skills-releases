@@ -4,7 +4,7 @@
 # Skills Catalog — current
 
 > Auto-generated from SKILL.md frontmatter.
-> Commit: `61cd7c6a35b30aceb81cc7d21296024a1be97fca` · Branch: `main` · Generated: 2026-12-18T00:28:47Z
+> Commit: `58d49318f9b0bf75f45abacf97dc02a732a23921` · Branch: `main` · Generated: 2026-12-22T02:21:10Z
 
 ## Overview
 

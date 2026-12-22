@@ -36,6 +36,9 @@ Use when the project does not have published binary releases and uses Cargo.
           # trivial local changes do not invalidate the Nix build cache.
           src = pkgs.lib.cleanSource ./.;
           cargoLock.lockFile = ./Cargo.lock;
+          # pkg-config/openssl are a starting point, not a universal truth.
+          # Merge detect-native-build-inputs.sh output here; add cmake when
+          # aws-lc-sys/aws-lc-rs appears in Cargo.lock (often transitive).
           nativeBuildInputs = [ pkgs.pkg-config ];
           buildInputs =
             [ pkgs.openssl ]
@@ -108,6 +111,20 @@ Use when the project does not have published binary releases and uses Cargo.
     );
 }
 ```
+
+## Native `-sys` crate inputs (MANDATORY detection)
+
+Run `scripts/detect-native-build-inputs.sh <project-dir>` before filling in
+`nativeBuildInputs`/`buildInputs`. The detector scans `Cargo.toml` **and
+`Cargo.lock`** because transitive native crates are the common failure mode:
+`aws-lc-sys` often appears only in the lockfile through `rustls`/`aws-lc-rs`
+and requires `cmake` in the offline Nix sandbox. `openssl-sys` normally needs
+`pkg-config` + `openssl` unless the project enables the vendored feature.
+Merge the script's `native_build_inputs` and `build_inputs` into both the
+package derivation and `devShells.default`, and add its `devbox_packages` to
+`devbox.json` when devbox is included. When `requires_manual_feature_check` is
+true, inspect the resolved Cargo features before deciding whether a vendored
+or system library path applies.
 
 **Platform scope narrowing**: When Step 4a's `detect-platform-scope.sh` reports
 `platform_scope=darwin_only` or `linux_only`, replace

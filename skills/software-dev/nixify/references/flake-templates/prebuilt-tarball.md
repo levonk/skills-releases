@@ -5,8 +5,107 @@ Use when the project publishes prebuilt release tarballs. Preserves exact layout
 ## Contents
 
 - Standard variant (below) — bare-binary tarballs; the default
+- [Release Version Authority](#release-version-authority) — stable release tags, not drifting manifests, are authoritative for prebuilt flakes
+- [Desktop Installer and App Bundle Assets](#desktop-installer-and-app-bundle-assets) — `.AppImage`, `.deb`, `.dmg`, and Tauri `.app.tar.gz` packaging guidance
 - [Darwin .app Zip Variant (Signed/Notarized GUI Apps)](#darwin-app-zip-variant-signednotarized-gui-apps) — `.zip` assets containing signed `.app` bundles; `dontFixup` preserves the Developer ID signature
 - [Hybrid Fallback Variant (Partial Platform Coverage)](#hybrid-fallback-variant-partial-platform-coverage) — `#default` falls back to a source build on platforms without a prebuilt asset
+
+## Release Version Authority
+
+For a prebuilt flake, the authoritative version is the **selected stable GitHub
+release** reported by `scripts/check-releases.sh` as `latest_stable_release` /
+`latest_release` — not `Cargo.toml`, `package.json`, `tauri.conf.json`, or any
+other checked-in manifest. Release pipelines often inject or rewrite versions
+outside the repository. A desktop app may therefore ship stable release
+`v1.0.19` while `tauri.conf.json` still says `1.0.1` and the Rust crate says
+`0.0.0`; using either manifest would silently pin the flake to the wrong
+artifact metadata.
+
+Rules:
+
+- Strip only the tag decoration needed for the Nix `version` field (`v1.0.19`
+  → `1.0.19`; `desktop-v1.0.19` → `1.0.19`). Keep the **full release tag** for
+  download URLs. If the tag is not exactly `v${version}`, add an explicit
+  `releaseTag = "<full-tag>";` binding and interpolate
+  `releases/download/${releaseTag}/${asset.file}` instead of assuming
+  `v${version}`.
+- Never use the first entry in the GitHub releases feed as the version. Preview
+  and prerelease entries are often newer than stable. `check-releases.sh`
+  already filters `prerelease`, draft, and preview/nightly/canary/rc-style
+  identities; consume its output rather than reimplementing the selection.
+- When the manifest and stable release disagree, mention the mismatch in the
+  PR body so the maintainer understands why the flake does not mirror the
+  manifest. Do not "fix" the flake by copying the stale manifest value.
+- The hash automation workflow must update the flake from the same stable
+  release selection. If the project uses nonstandard tag prefixes, teach the
+  automation to rewrite both `version` and `releaseTag`.
+
+## Desktop Installer and App Bundle Assets
+
+`check-releases.sh` reports desktop release shapes in `desktop_asset_support`.
+These assets are installable release artifacts, but they are not interchangeable
+with bare-binary tarballs:
+
+| Asset shape | Nix packaging guidance |
+| --- | --- |
+| `.AppImage` | Prefer `pkgs.appimageTools.wrapType2` for the common type-2 AppImage. Do not treat the AppImage as a plain statically linked binary: it embeds a squashfs runtime and must be extracted/wrapped so its dynamic libraries resolve. Add runtime libraries with `extraPkgs`; use `appimageTools.extractType2` when the bundle layout must be inspected. If upstream still publishes a type-1 image, use the corresponding type-1 helper rather than forcing type-2. |
+| `.deb` | Unpack with `dpkg-deb -x` (or `pkgs.dpkg`) in a custom unpack phase, install the payload under `$out`, keep `autoPatchelfHook`, and add the ELF/runtime libraries the package depends on. Do not copy the `.deb` itself into the store as though it were an executable. |
+| `.dmg` | Unpack with `pkgs.undmg`, copy the `.app` into `$out/Applications/`, and preserve the signed bundle byte-for-byte (`dontFixup = true`) when it is Developer ID signed/notarized. Use the `nixpkgs-26.05-darwin` legacy pin for `x86_64-darwin`. |
+| `.app.tar.gz` | This is usually a Tauri updater bundle containing a `.app`, not a CLI tarball. Unpack it and package it with the same signed-bundle rules as a `.zip`/`.dmg` app. Prefer a `.dmg` when upstream publishes both, because the dmg is the user-facing installer artifact. |
+| `.sig` | Detached updater/signature metadata. Never count it as platform coverage and never select it as the installable asset. If the project publishes a verification key, verify the signature before pinning; otherwise document in the PR body that the hash is checksum-verified but the signature format/key is not machine-verified. |
+| `SHA256SUMS` / `SHA256SUMS.txt` / `<asset>.sha256` | Verification companions, not installable artifacts. Hash automation must consume them as expected hashes before pinning. They also must not satisfy ASSET_MAP matches. |
+
+Minimal `.AppImage` shape:
+
+```nix
+prebuiltFor = system: let
+  pkgs = nixpkgs.legacyPackages.${system};
+  asset = assets.${system};
+  src = pkgs.fetchurl {
+    url = "https://github.com/<owner>/<repo>/releases/download/v${version}/${asset.file}";
+    sha256 = asset.sha256;
+  };
+in pkgs.appimageTools.wrapType2 {
+  pname = "<project-name>";
+  inherit version src;
+  extraPkgs = pkgs: with pkgs; [
+    # Add the libraries the upstream AppImage dlopens/links, commonly:
+    openssl webkitgtk_4_1 gtk3 libayatana-appindicator librsvg xdg-utils
+  ];
+  meta = {
+    description = "<project description>";
+    homepage = "https://github.com/<owner>/<repo>";
+    license = pkgs.lib.licenses.<spdx>;
+    mainProgram = "<binary-name>";
+    platforms = systems;
+    sourceProvenance = [ pkgs.lib.sourceTypes.binaryNativeCode ];
+  };
+};
+```
+
+For `.deb` payloads, use a `stdenv.mkDerivation` skeleton like:
+
+```nix
+nativeBuildInputs = [ pkgs.dpkg pkgs.autoPatchelfHook ];
+unpackPhase = ''
+  runHook preUnpack
+  dpkg-deb -x "$src" .
+  runHook postUnpack
+'';
+installPhase = ''
+  runHook preInstall
+  mkdir -p "$out"
+  cp -R usr/share "$out/share"
+  mkdir -p "$out/bin"
+  cp usr/bin/<binary-name> "$out/bin/<binary-name>"
+  runHook postInstall
+'';
+```
+
+Adapt the installed payload layout after inspecting the actual archive —
+desktop files, icons, and helper binaries may live under `usr/share` or
+`usr/lib/<project>` and are part of the completeness inventory, not optional
+decoration.
 
 ```nix
 {

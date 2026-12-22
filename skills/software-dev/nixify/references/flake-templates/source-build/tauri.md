@@ -113,6 +113,9 @@ artifacts (no signing keys). Disable both via a config override in `prePatch` or
             pnpm             # or npm/yarn — match detect-package-manager.sh output
             pkg-config
             makeWrapper
+            # Add cmake when detect-native-build-inputs.sh reports aws-lc-sys
+            # or another CMake-driven -sys crate (often transitive).
+            # cmake
           ]
           # Add bun only if the project requires it for sidecar building
           ++ pkgs.lib.optionals (true /* set to false if no bun sidecar */) [
@@ -242,6 +245,7 @@ artifacts (no signing keys). Disable both via a config override in `prePatch` or
         devShells.default = pkgs.mkShell {
           nativeBuildInputs = with pkgs; [
             pkg-config
+            # cmake — include when detect-native-build-inputs.sh reports it
             cargo-tauri.hook
             rustc
             cargo
@@ -286,6 +290,51 @@ or `linux_only`, replace `flake-utils.lib.eachDefaultSystem` with
 JSON array from Step 4a converted to a Nix list. Also update `meta.platforms`
 to match. See `references/flake-templates/source-build/rust.md` — Platform
 scope narrowing for the example.
+
+## Bundle artifact completeness inventory (MANDATORY)
+
+A Tauri flake is not complete when it merely compiles the Rust binary. The
+bundle contract includes every artifact that `tauri.conf.json` and the build
+helpers stage into the app. Use the `tauri_completeness` object from Step 5's
+`detect-multi-toolchain.sh` as the authoritative checklist:
+
+- **`external_bin`** — every sidecar/external binary must either be compiled in
+  the Nix sandbox or copied from a deterministic fixed-output derivation. It is
+  not acceptable to reproduce only the first sidecar and stop.
+- **`resources`** — every source/target mapping must be produced before
+  `cargo-tauri.hook` runs. This includes icon trees, capability/spec files,
+  frontend `dist/`, and generated resource directories.
+- **`before_build_command`** — reproduce or deliberately replace every command.
+  If upstream runs one wrapper script, inspect the wrapper recursively; wrappers
+  often invoke several `scripts/build-*.mjs` helpers.
+- **`helper_scripts`** — each detected helper that downloads or compiles into
+  the resource tree needs an offline-Nix plan. Replace network downloads with
+  `fetchurl`/`fetchFromGitHub` fixed-output derivations or compile the artifact
+  in a separate Nix derivation. Record the final executable/resource filenames
+  that must exist in the bundle output.
+
+For each inventory item, write down: upstream source, Nix production mechanism,
+staging path during the build, and final bundled path. Then verify the built
+output contains every expected executable/resource. Missing one item is the
+block/buzz failure mode: the app links and launches but core agent/sidecar
+functionality is absent because `resources/bin` was only partially populated.
+
+When a helper downloads a platform-specific binary, prefer compiling that
+component from source in a separate derivation when feasible. If upstream only
+publishes binaries, use a fixed-output fetch of the exact release artifact with
+a hash and document that the Tauri app is a composite binary package.
+
+## Native Rust build inputs
+
+Run `scripts/detect-native-build-inputs.sh <project-dir>` and merge its output
+into `nativeBuildInputs`, `buildInputs`, `devShells.default`, and `devbox.json`.
+Do not scan only direct `Cargo.toml` dependencies — `aws-lc-sys` is commonly a
+transitive `Cargo.lock` entry through `rustls`/`aws-lc-rs` and requires
+`cmake` even though no direct dependency mentions CMake. `openssl-sys` normally
+requires `pkg-config` + `openssl` unless the vendored feature is enabled; when
+the script reports `requires_manual_feature_check=true`, inspect the resolved
+features before deciding. A missing native input fails in the offline Nix
+sandbox even though the project builds on a developer machine.
 
 ## Build order discovery (MANDATORY subagent validation)
 

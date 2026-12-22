@@ -22,6 +22,10 @@
 #   - signals:                 array of { signal, source, detail }
 #   - needs_subagent_validation: true if non-deterministic checks are required
 #   - subagent_checks:         array of strings for the subagent to verify
+#   - tauri_completeness:      for Tauri projects, the bundle/sidecar inventory:
+#                              externalBin entries, bundle.resources entries,
+#                              beforeBuildCommand, and helper scripts that
+#                              download or compile staged binaries
 #   - rationale:               short human-readable summary
 #
 # The script is conservative: it only reports a framework when it finds
@@ -56,6 +60,7 @@ toolchains_json="[]"
 recommended_template=""
 needs_subagent="false"
 subagent_checks="[]"
+tauri_completeness_json='{"external_bin":[],"resources":[],"before_build_command":"","helper_scripts":[]}'
 rationale="No multi-toolchain desktop app framework detected. Proceed with single-language template routing."
 
 # ── 1. Tauri detection ───────────────────────────────────────────────────────
@@ -85,12 +90,14 @@ if [ "$tauri_found" -eq 1 ]; then
 	tauri_dir=$(dirname "$tauri_conf")
 	tauri_cargo="$tauri_dir/Cargo.toml"
 	if [ -f "$tauri_cargo" ]; then
-		if grep -qi '^\s*tauri\s*=' "$tauri_cargo" 2>/dev/null || grep -qi '^\s*tauri\s*=' "$tauri_cargo" 2>/dev/null; then
+    if grep -qE '^[[:space:]]*tauri[[:space:]]*=' "$tauri_cargo" 2>/dev/null; then
 			add_signal "tauri dependency" "$tauri_cargo" "Cargo.toml depends on tauri"
 		else
 			# tauri.conf.json exists but no tauri dep in the adjacent Cargo.toml
-			# — might be a subdirectory; search wider
-			if grep -rqi 'tauri\s*=' "$DIR"/**/Cargo.toml 2>/dev/null | head -1 | grep -q .; then
+      # — might be a subdirectory; search wider without depending on globstar.
+      if find "$DIR" -maxdepth 4 -name Cargo.toml \
+        -not -path '*/target/*' -not -path '*/node_modules/*' \
+        -exec grep -qE '^[[:space:]]*tauri[[:space:]]*=' {} \; -print -quit 2>/dev/null | grep -q .; then
 				add_signal "tauri dependency" "Cargo.toml (search)" "tauri dependency found in a Cargo.toml"
 			else
 				# tauri.conf.json without a tauri cargo dep — probably not Tauri
@@ -167,7 +174,134 @@ if [ "$tauri_found" -eq 1 ]; then
 		fi
 	fi
 
-	toolchains_json="[$(echo "$toolchains_list" | sed 's/\([^,]*\)/"\1"/g')]"
+  # Build the Tauri completeness inventory. A Tauri package is incomplete
+  # when the flake reproduces cargo but misses a bundle.externalBin binary,
+  # a bundle.resources source tree, a beforeBuildCommand step, or a helper
+  # script that downloads/compiles a binary into the staged resource tree.
+  # Scan three surfaces, not just beforeBuildCommand:
+  #   1. script files named directly by build.beforeBuildCommand;
+  #   2. script files named by any package.json scripts entry (covers wrappers
+  #      such as `pnpm build` -> `node scripts/build-all.mjs`);
+  #   3. scripts/ and root-level build helper files whose contents touch the
+  #      Tauri resource/externalBin staging tree.
+  # The old block/buzz desktop packaging missed required sidecars because it
+  # treated externalBin as an optional detail instead of an inventory.
+  if command -v jq >/dev/null 2>&1 && [ -f "$tauri_conf" ]; then
+    helpers_file=$(mktemp)
+    candidates_file=$(mktemp)
+    helper_oneline_file=$(mktemp)
+    before_build=$(jq -r '.build.beforeBuildCommand // ""' "$tauri_conf" 2>/dev/null || echo "")
+
+    {
+      if [ -n "$before_build" ]; then
+        printf '%s\n' "$before_build" | grep -oE '[^[:space:]"'"'"'&;|()]+\.(mjs|cjs|js|sh|py)' || true
+      fi
+      if [ -f "$DIR/package.json" ]; then
+        jq -r '.scripts // {} | .[] | strings' "$DIR/package.json" 2>/dev/null |
+          grep -oE '[^[:space:]"'"'"'&;|()]+\.(mjs|cjs|js|sh|py)' || true
+      fi
+      if [ -d "$DIR/scripts" ]; then
+        find "$DIR/scripts" -maxdepth 2 -type f \( -name '*.mjs' -o -name '*.cjs' -o -name '*.js' -o -name '*.sh' -o -name '*.py' \) \
+          -not -path '*/node_modules/*' 2>/dev/null || true
+      fi
+      find "$DIR" -maxdepth 1 -type f \( -name 'build*.mjs' -o -name 'build*.cjs' -o -name 'build*.js' -o -name 'build*.sh' -o -name 'build*.py' \) \
+        -not -path '*/node_modules/*' 2>/dev/null || true
+    } | sed 's#^\./##' | sort -u >"$candidates_file"
+
+    while IFS= read -r helper; do
+      [ -n "$helper" ] || continue
+      case "$helper" in
+      http://* | https://* | node_modules/*) continue ;;
+      esac
+
+      helper_path="$helper"
+      if [ ! -f "$helper_path" ] && [ -f "$DIR/$helper" ]; then
+        helper_path="$DIR/$helper"
+      fi
+      [ -f "$helper_path" ] || continue
+
+      # Report paths relative to the project root when possible so the
+      # JSON is stable across checkouts.
+      display_path="$helper"
+      case "$helper_path" in
+      "$DIR"/*) display_path="${helper_path#"$DIR"/}" ;;
+      esac
+
+      actions=""
+      if grep -qE 'fetch\(|https?://|curl[[:space:]]|wget[[:space:]]|gh[[:space:]]+release[[:space:]]+download|axios|downloadFile' "$helper_path" 2>/dev/null; then
+        actions="download"
+      fi
+      # Build helpers written in JavaScript commonly invoke commands through
+      # spawnSync("cargo", ["build", ...]) with the command and argv entries on
+      # separate lines. Collapse newlines for that command-array shape while
+      # keeping direct shell-style spellings (`cargo build`, `bun build`) as
+      # independent signals. A bare `rustc -vV` is a host-triple probe, not a
+      # compilation step, so rustc only counts when its first argument is not
+      # an option.
+      # Write the collapsed helper to a file instead of piping it through
+      # grep -q: with pipefail, grep's early exit can SIGPIPE printf on large
+      # generated helpers and falsely suppress a compile match.
+      : >"$helper_oneline_file"
+      tr '\n' ' ' <"$helper_path" >"$helper_oneline_file" 2>/dev/null || true
+      if grep -qE 'cargo[[:space:]]+(build|install)|bun([[:space:]]+run)?[[:space:]]+build|go[[:space:]]+build|rustc[[:space:]][^[:space:]-]|cmake[[:space:]]' "$helper_path" 2>/dev/null ||
+        grep -Eq "[\"']cargo[\"'][[:space:]]*,[[:space:]]*\[[[:space:]]*[\"'](build|install)[\"']" "$helper_oneline_file" ||
+        grep -Eq "[\"']bun[\"'][[:space:]]*,[[:space:]]*\[[[:space:]]*[\"'](run[\"'],[[:space:]]*)?[\"']?build[\"']" "$helper_oneline_file"; then
+        if [ -n "$actions" ]; then actions="$actions,compile"; else actions="compile"; fi
+      fi
+      stages=false
+      if grep -qE 'resources/bin|src-tauri/resources|externalBin|bundle\.resources' "$helper_path" 2>/dev/null; then
+        stages=true
+      elif grep -qE 'resources' "$helper_path" 2>/dev/null &&
+        grep -qE 'cp[[:space:]]|copyFile|mkdir|writeFile|rename' "$helper_path" 2>/dev/null; then
+        stages=true
+      fi
+      if [ -n "$actions" ] || [ "$stages" = true ]; then
+        actions_json="[]"
+        if [ -n "$actions" ]; then
+          actions_json=$(printf '%s' "$actions" | jq -R 'split(",")')
+        fi
+        jq -nc --arg path "$display_path" --argjson actions "$actions_json" --argjson stages "$stages" \
+          '{path:$path,actions:$actions,stages_resource_directory:$stages}' >>"$helpers_file"
+      fi
+    done <"$candidates_file"
+
+    helpers_json=$(jq -s 'unique_by(.path)' "$helpers_file" 2>/dev/null || echo '[]')
+    rm -f "$helpers_file" "$candidates_file" "$helper_oneline_file"
+    tauri_completeness_json=$(jq -c --argjson helpers "$helpers_json" '
+      def object_or_pair($path_key; $target_key):
+        if type == "object" and has($path_key) then .
+        elif type == "object" then
+          to_entries | first | {($path_key): .key, ($target_key): .value}
+        else . end;
+      def external_entries:
+        if type == "array" then
+          map(if type == "string" then {path: ., target: null} else object_or_pair("path"; "target") end)
+        elif type == "object" then
+          to_entries | map({path: .key, target: .value})
+        else [] end;
+      def resource_entries:
+        if type == "array" then
+          map(if type == "string" then {source: ., target: null} else object_or_pair("source"; "target") end)
+        elif type == "object" then
+          to_entries | map({source: .key, target: .value})
+        else [] end;
+      {
+        external_bin: ((.bundle.externalBin // []) | external_entries),
+        resources: ((.bundle.resources // []) | resource_entries),
+        before_build_command: (.build.beforeBuildCommand // ""),
+        helper_scripts: $helpers
+      }
+    ' "$tauri_conf" 2>/dev/null || echo "$tauri_completeness_json")
+
+    external_count=$(echo "$tauri_completeness_json" | jq '.external_bin | length' 2>/dev/null || echo 0)
+    resource_count=$(echo "$tauri_completeness_json" | jq '.resources | length' 2>/dev/null || echo 0)
+    helper_count=$(echo "$tauri_completeness_json" | jq '.helper_scripts | length' 2>/dev/null || echo 0)
+    if [ "$external_count" -gt 0 ] || [ "$resource_count" -gt 0 ] || [ "$helper_count" -gt 0 ]; then
+      add_signal "tauri staged artifact inventory" "$tauri_conf" "$external_count externalBin entries, $resource_count resources entries, $helper_count helper scripts require completeness validation"
+    fi
+  fi
+
+  toolchains_json="[\"${toolchains_list//,/\",\"}\"]"
 
 	# Subagent checks for Tauri
 	needs_subagent="true"
@@ -176,6 +310,10 @@ if [ "$tauri_found" -eq 1 ]; then
 
 	subagent_checks="$subagent_checks\"Verify the exact build order required by the project (e.g. SDK → bun sidecar → vite frontend → cargo/tauri). The Tauri build.rs may stage resources from sibling directories — confirm the order matches scripts/build.mjs or equivalent.\""
 	need_comma=1
+
+  if [ "$need_comma" -eq 1 ]; then subagent_checks="$subagent_checks,"; fi
+  subagent_checks="$subagent_checks\"Inventory every bundle.externalBin entry, every bundle.resources key/value, every command in build.beforeBuildCommand, and every helper script that downloads or compiles a staged binary. For each inventory item, prove how the Nix build produces or stages it in the offline sandbox, and enumerate the final executable/resource names that must exist in the bundled output. Do not stop at the first sidecar — the inventory is authoritative.\""
+  need_comma=1
 
 	if [ "$need_comma" -eq 1 ]; then subagent_checks="$subagent_checks,"; fi
 	subagent_checks="$subagent_checks\"Verify whether bun is a hard requirement for the build (some Tauri projects use bun only for sidecar bundling and could substitute esbuild). If bun is required, confirm bun2nix or an equivalent Nix packaging approach is available.\""
@@ -234,7 +372,7 @@ if [ "$electron_found" -eq 1 ] && [ "$tauri_found" -eq 0 ] && [ "$wails_found" -
 	toolchains_json='["node"]'
 	recommended_template=""  # Use node-complex.md — no separate template
 	needs_subagent="true"
-	subagent_checks='["Electron with native addons: use source-build/node-complex.md. Verify native addon rebuild hooks (npm rebuild, node-gyp) work in the Nix sandbox. Electron itself may need to be provided via nixpkgs.electron rather than npm-installed.\"]'
+  subagent_checks='["Electron with native addons: use source-build/node-complex.md. Verify native addon rebuild hooks (npm rebuild, node-gyp) work in the Nix sandbox. Electron itself may need to be provided via nixpkgs.electron rather than npm-installed."]'
 	rationale="Detected Electron with native addons. Use source-build/node-complex.md with attention to native addon rebuilds and Electron packaging."
 fi
 
@@ -270,6 +408,7 @@ cat <<EOF
   "signals": $signals_json,
   "needs_subagent_validation": $needs_subagent,
   "subagent_checks": $subagent_checks,
+  "tauri_completeness": $tauri_completeness_json,
   "rationale": "$rationale_esc"
 }
 EOF
