@@ -74,6 +74,44 @@ setup_scenario() {
     echo "$dir"
 }
 
+# Copy the scripts into a temporary materialized layout. The source tree keeps
+# shared helpers as .tmpl include shells, while the built tree materializes them
+# next to the consuming scripts. Tests need the latter layout either way.
+materialize_test_scripts() {
+    local materialized="$TEST_BASE/materialized-scripts"
+    rm -rf "$materialized"
+    mkdir -p "$materialized"
+    cp "$SCRIPT_DIR/.."/*.sh "$materialized/"
+
+    local helper source_helper built_helper adjacent_helper
+    for helper in nice-relaunch.sh arg-parse-helpers.sh cli-tool-discovery.sh; do
+        adjacent_helper="$SCRIPT_DIR/../$helper"
+        source_helper="$SCRIPT_DIR/../../../../../includes/$helper.tmpl"
+        built_helper="$SCRIPT_DIR/../../../../../includes/$helper"
+        if [[ -f "$adjacent_helper" ]]; then
+            # Built and includeTree-materialized copies already carry the helper
+            # beside the consuming scripts; the initial *.sh copy picked it up.
+            continue
+        elif [[ -f "$source_helper" ]]; then
+            cp "$source_helper" "$materialized/$helper"
+        elif [[ -f "$built_helper" ]]; then
+            cp "$built_helper" "$materialized/$helper"
+        else
+            echo "missing test helper include: $helper" >&2
+            return 1
+        fi
+    done
+    chmod +x "$materialized/cli-tool-discovery.sh"
+
+    DETECT_SCRIPT="$materialized/detect-build-systems.sh"
+    EXTRACT_SCRIPT="$materialized/extract-build-targets.sh"
+    CLI_TOOL_DISCOVERY="$materialized/cli-tool-discovery.sh"
+}
+
+setup() {
+    materialize_test_scripts
+}
+
 # Run detect-build-systems.sh from a given dir. Echoes detected systems.
 # Unsets DEVBOX_SHELL_ENABLED and IN_NIX_SHELL so cli-tool-discovery.sh
 # doesn't short-circuit on "already inside devbox/nix" when bats itself
@@ -296,6 +334,33 @@ EOF
     local dir; dir="$(setup_scenario gradle-targets build.gradle)"
     local out; out="$(run_show_targets "$dir")"
     assert_contains "test" "$out"
+}
+
+
+@test "cargo generated justfile parses and exposes validation plus formal verification" {
+    command -v just >/dev/null 2>&1 || skip "just not installed"
+    local dir; dir="$(setup_scenario cargo-generate Cargo.toml)"
+    run bash "$EXTRACT_SCRIPT" generate "$dir" justfile
+    [ "$status" -eq 0 ]
+    [ -f "$dir/justfile" ]
+    run cat "$dir/justfile"
+    assert_contains "formal-verify:" "$output"
+    assert_contains "validate:" "$output"
+    assert_not_contains "|| (" "$output"
+    run just --summary --justfile "$dir/justfile" --working-directory "$dir"
+    [ "$status" -eq 0 ]
+    assert_contains "formal-verify" "$output"
+    assert_contains "validate" "$output"
+}
+
+@test "cargo generated formal-verify fails explicitly when Anneal is unconfigured" {
+    command -v just >/dev/null 2>&1 || skip "just not installed"
+    local dir; dir="$(setup_scenario cargo-formal-unconfigured Cargo.toml)"
+    run bash "$EXTRACT_SCRIPT" generate "$dir" justfile
+    [ "$status" -eq 0 ]
+    run just --justfile "$dir/justfile" --working-directory "$dir" formal-verify
+    [ "$status" -eq 2 ]
+    assert_contains "Anneal is not configured" "$output"
 }
 
 @test "devbox targets: shows build and test" {

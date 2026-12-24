@@ -6,8 +6,8 @@ use: "When implementing task stories from a generated task index, marking progre
 role: "Developer"
 date:
   created: "2026-07-11"
-  knowledge-basis: "2026-07-30"
-  last-used: "2026-07-30"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 tags:
   - "ai/workflow/software-dev/tasks/processor"
   - "task-execution"
@@ -307,10 +307,11 @@ This workflow processes tasks that were already created by `tasks-from-prd.md` (
      - **Invoke the `git-repository-management` skill** to create a pre-run checkpoint tag before starting work on the story. Pass `--slug [PRD-NAME-KEBAB-CASE]-[STORY-ID]-[STORY-NAME-KEBAB-CASE]` so the automatic pre-tag references the feature, task ID, and story slug. The resulting tag format is `tags/auto/YYYY/MM/YYYYMMDDHHmmss-[PRD-NAME-KEBAB-CASE]-[STORY-ID]-[STORY-NAME-KEBAB-CASE]-pre`.
   3. When you start a **sub‑task**, immediately mark it, and its parent task, as in-progress by changing `[ ]` to `[~]`.
   4. When you finish a **sub‑task**, immediately mark it as completed by changing `[ ]` to `[x]`.
-  5. After finishing a **sub-task**, run type checks and linting.
+  5. After finishing a **sub-task**, run type checks and linting. When the repository has an Anneal proof scope (`anneal/request.json` or `proof/Spec.lean` + `proof/Proof.lean`) and the sub-task touched verified Rust code, also run `just formal-verify`; it is blocking once configured, and exit 3 / `UNVERIFIED_DEV_ONLY` never counts as proof.
   6. Complete all sub-tasks before stopping. If a need for feedback exists, operate on other subtasks, marking the current sub-task as blocked and communicating the reason after all possible sub-tasks are addressed.
   7. If **all** subtasks underneath a parent task are now `[x]`, follow this sequence:
   - **First**: Run the full test suite `just test`
+  - **Formal verification gate**: If `anneal/request.json` or `proof/Spec.lean` + `proof/Proof.lean` exists and the story touches the proof scope, run `just formal-verify`. On failure, treat it as a failed acceptance criterion — fix the implementation/proof honestly or document the unsupported alpha construct and fallback evidence; never weaken `Spec.lean` or `Proof.lean` merely to pass.
   - **Second**: Verify each acceptance criteria in the story file:
     - For each acceptance criterion listed in the "Acceptance Criteria" section:
       - **Identify the test method**: Determine which test(s) verify this criterion (from Test Plan section or by inspection)
@@ -325,11 +326,11 @@ This workflow processes tasks that were already created by `tasks-from-prd.md` (
   - **Four-pass completion discipline**: Before staging changes, apply four passes to the implementation:
     1. **Implement** — the complete deliverable, no placeholders or deferred remainders.
     2. **Expert reread** — re-read the implementation as a domain expert and replace the cheap version of each part. A first-pass implementation often has the right shape but the wrong depth — this pass upgrades shallow logic, vague names, and copy-pasted patterns to the version a specialist would write.
-    3. **Defect hunt** — hunt for correctness, integration, portability, performance, and evidence defects. Fix what you find. This is fault-finding, not feature-addition.
+    3. **Defect hunt** — hunt for correctness, integration, portability, performance, and evidence defects. Fix what you find. This is fault-finding, not feature-addition. Treat "cargo anneal passed" without receipt scope, assumptions, exclusions, taint, unverified required items, and residual caller obligations as an evidence defect.
     4. **Polish** — apply low-cost polish (naming, comments that explain why not what, removing dead code), then repeat until a full improvement pass finds nothing.
     Finish the story only after the pass is clean and every acceptance criterion is verified. A story with a skipped pass is not done — the four passes are the work, not optional refinement.
   - **Only if all tests pass AND all acceptance criteria are verified and checked `[x]`**: Stage changes (`git add .`)
-    - **Important**: The staged changes MUST include both the code implementation changes AND the updated task file (with acceptance criteria marked as checked). These must be committed together in a single commit, not as separate commits.
+    - **Important**: The staged changes MUST include both the code implementation changes AND the updated task file (with acceptance criteria marked as checked). When a Rust proof scope is affected, they MUST also include the corresponding `Spec.lean`/`Proof.lean` or `anneal/request.json` updates. These must be committed together in a single commit, not as separate commits.
   - **Clean up**: Remove any temporary files and temporary code before committing
   - **Commit**: Use a descriptive commit message that follows repository conventions:
     - Uses scoped conventional commit format (`feat(moduleA):`, `fix(moduleB):`, `refactor(moduleC):`, etc.) as specified in the shared task definitions
@@ -350,6 +351,7 @@ This workflow processes tasks that were already created by `tasks-from-prd.md` (
      - **File path**: The story file being processed
      - **Phase/Story ID**: The phase and story number (e.g., "Phase 02, Story 02-003")
      - **Subtask completion**: Number of completed subtasks vs. total subtasks (e.g., "5/9 subtasks completed")
+     - **Formal verification**: only when an Anneal scope exists — `just formal-verify` result plus receipt summary (status, verified scope, platform/configuration, assumptions, exclusions, `taint_reasons`, unverified required items, and residual caller obligations) or the documented alpha fallback evidence
      - Format this as the last part of your response before waiting for user input or concluding.
 
 ## Task List Maintenance
@@ -691,7 +693,8 @@ Stories should contain sections for:
 - Sub-Tasks: actionable steps, each referencing target files
 - Relevant Files: code files and test files impacted
 - Acceptance Criteria: verifiable outcomes
-- Test Plan: unit, lint, types, and any e2e notes
+- Test Plan: unit, lint, types, any e2e notes, and formal verification when configured
+- Verification & Proof: when the project has an Anneal scope (`anneal/request.json` or `proof/Spec.lean` + `proof/Proof.lean`), stories that touch verified code list the required spec/proof file updates and a `just formal-verify` verification row. Stories that add unsafe/FFI/critical invariants either select an Anneal scope or document why the alpha verifier cannot cover the construct plus the fallback evidence (Miri, property tests, targeted tests, or review)
 - Observability: logging/metrics/traces updates
 - Compliance: regulatory/data handling concerns
 - Risks & Mitigations: notable risks and how to reduce them

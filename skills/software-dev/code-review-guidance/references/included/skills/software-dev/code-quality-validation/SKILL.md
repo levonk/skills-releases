@@ -1,13 +1,13 @@
 ---
 name: code-quality-validation
 description: "Comprehensive code quality validation supporting multiple languages with linting, formatting, testing, and security scanning. Use when needing to validate code quality before commits, in CI pipelines, during development workflow, or running lint/test/security checks. Triggers on 'validate code', 'quality check', 'run linter', 'run tests', 'security scan', or 'code quality'."
-version: 1.0.1
+version: 1.0.2
 owner: "https://github.com/levonk"
 status: "ready"
 date:
   created: "2026-03-24"
-  knowledge-basis: "2026-12-13"
-  last-used: "2026-07-02"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 tags: ["ai/skill", "code-quality", "linting", "testing", "security", "formatting"]
 see-also:
   - skill: project-detection

@@ -265,4 +265,4 @@ def bulk_api_call(items, api_fn, delay=2.0, max_retries=3):
 
 - **Full skill**: [`skills/software-dev/issue-sentiment-mapper/SKILL.md`](skills/software-dev/issue-sentiment-mapper/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-22T10:09:32Z
+- **Generated**: 2026-12-24T05:49:46Z

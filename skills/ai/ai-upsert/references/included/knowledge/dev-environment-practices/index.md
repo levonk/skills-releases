@@ -27,7 +27,7 @@ project migrations.
 * [Mandatory Testing Workflow](mandatory-testing-workflow.md) - TDD, regression tests for bug fixes, quality gates before completion; enforced via pre-commit and CI
 * [Shell Scripting Best Practices](shell-scripting-best-practices.md) - Strict mode, PATH guards, command-substitution fallback traps, GNU-vs-BSD portability, git gates, dry-runs, logging, and shellcheck/shfmt/bats verification for safe shell scripts
 * [Branch & Tag Hygiene](branch-tag-hygiene.md) - Archive stale branches and tags into a structured namespace; ownership exception for upstream repos; periodic pruning with retention windows
-* [Just Recipes for Rust](just-recipes-for-rust.md) - Standard justfile recipes for Rust: build, test, clippy, fmt, doc, bench, feature flags, cross-compilation, workspace-aware
+* [Just Recipes for Rust](just-recipes-for-rust.md) - Standard justfile recipes for Rust: build, test, clippy, fmt, doc, bench, validate, conditional Anneal formal verification, feature flags, cross-compilation, workspace-aware
 * [Devbox Rust Versions](devbox-rust-versions.md) - Pinning Rust toolchain in devbox.json, rustup integration, multi-version management, component selection
 * [Direnv Rustup Toolchains](direnv-rustup-toolchains.md) - direnv integration with rustup, automatic toolchain switching, PATH management, loading speed
 * [Multi-Language Devbox](multi-language-devbox.md) - Managing Python + Rust + Node in one devbox, PATH ordering, tree-sitter grammars, disk space

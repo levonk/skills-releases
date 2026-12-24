@@ -1378,7 +1378,7 @@ When starting development work, use the AI Development Loop script which handles
 - **Step 0**: Foundation Check - Environment validation and security scanning
 - **Step 1**: Ticket Selection - Get next actionable ticket
 - **Step 2**: Start Work - Mark ticket as in_progress
-- **Step 6**: Verification - Use code-quality-validation skill for testing and quality checks
+- **Step 6**: Verification - Use code-quality-validation skill for testing and quality checks; for Rust projects with an Anneal proof scope, `just formal-verify` is blocking (explicit skip otherwise)
 - **Step 7**: Ticket Audit - Coverage validation against ticket requirements (90%+ threshold)
 - **Step 8**: Completion - Use git-repository-management skill for commit organization and repository cleanup
 
@@ -1437,7 +1437,7 @@ starting, `[x]` when verified done, `[!]` if blocked.
 - [ ] High quality — verify upstream has adequate testing before building on top of it (Step 3)
 - [ ] Strategy — determine the implementation approach before coding (Step 4)
 - [ ] Implementation — do the actual work per the strategy (Step 5)
-- [ ] Verification — invoke the `code-quality-validation` skill for testing and quality checks (Step 6)
+- [ ] Verification — invoke the `code-quality-validation` skill for testing and quality checks; run `just formal-verify` when Rust Anneal artifacts exist (Step 6)
 - [ ] Ticket audit — validate coverage against ticket requirements (90%+ threshold) (Step 7)
 - [ ] Completion — use `git-repository-management` skill for commit organization and repository cleanup (Step 8 / Step 9)
 - [ ] Assess — identify opportunities for improvement in technology, process, and project (Step 10)
@@ -1470,7 +1470,7 @@ below. Items marked **[script]** are deterministically verified by a script
 - [ ] **[manual]** Upstream testing was verified adequate before building on top of it (Step 3)
 - [ ] **[manual]** An implementation strategy was determined before coding started (Step 4)
 - [ ] **[manual]** The actual work was implemented per the strategy (Step 5)
-- [ ] **[manual]** The `code-quality-validation` skill was invoked for testing and quality checks (Step 6)
+- [ ] **[manual]** The `code-quality-validation` skill was invoked for testing and quality checks; when an Anneal scope exists, `just formal-verify` passed and the receipt scope, assumptions, exclusions, sandbox, taint, unverified required items, and residual caller obligations were reported (Step 6)
 
 ### Ticket Audit and Completion
 
@@ -1493,6 +1493,7 @@ If any of these are true, the run is NOT complete:
 - Commits were made without `git-repository-management` → commit organization is inconsistent (Step 8 / Step 9)
 - Step 10-11 (assess + codify) were skipped → the continuous improvement loop is broken, no improvement tickets exist
 - `dev-loop-helper.sh foundation` exits non-zero but work proceeded anyway → environment validation failed, build may be broken (Step 0)
+- Anneal artifacts exist but `formal-verify` was skipped, or a `--fast-check` / exit-3 / `UNVERIFIED_DEV_ONLY` result was counted as passing → verification incomplete (Step 6)
 
 ## Context Declaration
 

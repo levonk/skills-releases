@@ -5,6 +5,8 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -52,28 +54,28 @@ get_helper_script() {
 	local project_type="$1"
 	case "$project_type" in
 	"node")
-		echo "${0%}/scripts/node-loop-helper.sh"
+		echo "${SCRIPT_DIR}/node-loop-helper.sh"
 		;;
 	"python")
-		echo "${0%}/scripts/python-loop-helper.sh"
+		echo "${SCRIPT_DIR}/python-loop-helper.sh"
 		;;
 	"rust")
-		echo "${0%}/scripts/rust-loop-helper.sh"
+		echo "${SCRIPT_DIR}/rust-loop-helper.sh"
 		;;
 	"go")
-		echo "${0%}/scripts/go-loop-helper.sh"
+		echo "${SCRIPT_DIR}/go-loop-helper.sh"
 		;;
 	"cmake")
-		echo "${0%}/scripts/cmake-loop-helper.sh"
+		echo "${SCRIPT_DIR}/cmake-loop-helper.sh"
 		;;
 	"make")
-		echo "${0%}/scripts/make-loop-helper.sh"
+		echo "${SCRIPT_DIR}/make-loop-helper.sh"
 		;;
 	"docker-compose")
-		echo "${0%}/scripts/docker-compose-helper.sh"
+		echo "${SCRIPT_DIR}/docker-compose-helper.sh"
 		;;
 	*)
-		echo "${0%}/scripts/dev-loop-helper.sh"
+		echo "${SCRIPT_DIR}/dev-loop-helper.sh"
 		;;
 	esac
 }
@@ -95,3 +97,6 @@ run_helper() {
 	# Execute the helper script with all arguments passed through
 	"$helper_script" "$@"
 }
+
+# Execute the appropriate helper.
+run_helper "$@"

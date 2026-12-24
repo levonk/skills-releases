@@ -1,13 +1,13 @@
 ---
 name: project-configuration
 description: "Configure existing projects with compatible preferences without overwriting established workflows. Use when adding missing tooling to existing projects, making open source projects compatible with your environment, or enhancing projects non-disruptively. Triggers on 'configure project', 'add linting', 'add CI', 'add devbox', 'compatible config', or 'non-destructive setup'."
-version: 2.1.0
+version: 2.1.1
 owner: "https://github.com/levonk"
 status: "ready"
 date:
   created: "2025-02-01"
-  knowledge-basis: "2026-08-21"
-  last-used: "2026-08-21"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 tags: ["ai/skill", "software-development", "project-configuration", "compatibility", "preference-enhancement", "non-disruptive"]
 see-also:
   - skill: project-adopter

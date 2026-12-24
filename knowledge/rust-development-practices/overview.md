@@ -5,8 +5,8 @@ description: Synthesis of Rust development practices — project structure, Carg
 tags: [rust, development, cargo, cli, overview, synthesis]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-17"
-  last-used: "2026-11-14"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 
 sources:
   - id: levonk-base-boilerplate
@@ -175,6 +175,7 @@ project-structure → cargo-config → formatting → testing → error-handling
 | Container | [Container Support](container-support.md) | Bloated images, root containers, missing healthchecks |
 | Security | [Security and Auditing](security-auditing.md) | Vulnerable deps, leaked secrets, unsafe FFI |
 | Quality | [Quality Gates](quality-gates.md) | Unformatted commits, single-version testing, no CI audit |
+| Formal | [Anneal Formal Verification](anneal-formal-verification.md) | Unproven critical invariants, proof-shaped theater, unscoped green-check claims |
 | AST | [Tree-Sitter AST Queries](tree-sitter-ast-queries.md) | Brittle pattern matching, no multi-language query reuse, slow large-codebase scans |
 | CLI | [Clap CLI Patterns](clap-cli-patterns.md) | Inconsistent argument parsing, missing shell completion, poor help text |
 | Config | [TOML Config Validation](toml-config-validation.md) | Invalid configs accepted silently, no profile merging, no config migration |
@@ -220,6 +221,7 @@ testing, security, and deployment. It does **not** cover:
 - [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html) — ingested 2026-10-21 (codebase-tagged `[chrome]`/`[Fuchsia]` rules excluded)
 - [BeautifulRust](https://github.com/morganlinton/BeautifulRust) — ingested 2026-10-27 (agent skills + tested `[lints]` config synthesizing the Google guide, Rust API Guidelines, Effective Rust, Rust Design Patterns, and Microsoft's Pragmatic Rust Guidelines; eval/benchmark harness content excluded)
 - [Relax](https://github.com/makepad/relax) — ingested 2026-11-14 (live compiler + JIT runtime for the Rust dev loop: `relax run`/`test --live`/`check`/`inspect`, hot patching with state kept; experimental — dev-loop only, `cargo build --release` stays the release path)
+- [google/anneal](https://github.com/google/anneal) — ingested 2026-12-18 (alpha formal verification for Rust using out-of-line Lean specifications and proofs, Receipt Schema v3, scoped/whole-crate verification, explicit taint and unsupported-input boundaries)
 
 ## Related Knowledge Bundles
 

@@ -1,13 +1,13 @@
 ---
 name: ai-development-loop
 description: Systematic development workflow for AI agents with ticket management, reflection, and continuous improvement. Use when working on ticketr-based projects, needing structured development cycles, running the dev loop orchestrator, or following a systematic build-test-commit workflow. Triggers on 'dev loop', 'development cycle', 'next ticket', 'start work on ticket', or 'systematic development workflow'.
-version: 1.0.1
+version: 1.0.2
 owner: "https://github.com/levonk"
 status: "ready"
 date:
   created: "2025-02-01"
-  knowledge-basis: "2026-12-13"
-  last-used: "2026-07-02"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 tags: ["ai/skill", "software-development", "development-workflow", "ticket-management"]
 see-also:
   - skill: code-quality-validation

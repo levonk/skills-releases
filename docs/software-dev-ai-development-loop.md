@@ -3,7 +3,7 @@
 
 # Skills: the script is materialized into scripts/cli-tool-discovery.sh at build time
 
-> Category: **software-dev** · Status: ready · Version: 1.0.1
+> Category: **software-dev** · Status: ready · Version: 1.0.2
 
 Systematic development workflow for AI agents with ticket management, reflection, and continuous improvement. Use when working on ticketr-based projects, needing structured development cycles, running the dev loop orchestrator, or following a systematic build-test-commit workflow. Triggers on 'dev loop', 'development cycle', 'next ticket', 'start work on ticket', or 'systematic development workflow'.
 
@@ -13,7 +13,7 @@ Systematic development workflow for AI agents with ticket management, reflection
 |-------|-------|
 | Name | `ai-development-loop` |
 | Category | `software-dev` |
-| Version | `1.0.1` |
+| Version | `1.0.2` |
 | Status | `ready` |
 | Owner | https://github.com/levonk |
 
@@ -34,4 +34,4 @@ Systematic development workflow for AI agents with ticket management, reflection
 
 - **Full skill**: [`skills/software-dev/ai-development-loop/SKILL.md`](skills/software-dev/ai-development-loop/SKILL.md)
 - **Install**: `pnpm dlx skills add levonk/skills-releases`
-- **Generated**: 2026-12-22T10:09:32Z
+- **Generated**: 2026-12-24T05:49:46Z

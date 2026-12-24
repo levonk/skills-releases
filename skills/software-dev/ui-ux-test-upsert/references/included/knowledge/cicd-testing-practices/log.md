@@ -1,5 +1,20 @@
 # Directory Update Log
 
+## 2026-12-18
+
+* **Update**: Updated [rust-ci-tooling.md](rust-ci-tooling.md) with the
+  conditional google/anneal CI lane: install/setup shape, x86-64 Linux/glibc
+  platform guidance, blocking exit-code semantics, no green no-op jobs, and
+  Receipt Schema v3 inspection requirements.
+* **Update**: Updated
+  [formal-verification-state-machines.md](formal-verification-state-machines.md)
+  so Rust implementation-level contracts route to the scoped Anneal verifier
+  when supported, while TLA+ remains the state-ordering tool and tests/Miri
+  remain fallback evidence for unsupported alpha coverage.
+* **Update**: Updated [index.md](index.md) and [overview.md.tmpl](overview.md.tmpl)
+  summaries for the Rust formal-verification lane. Grounded against the
+  upstream google/anneal README and alpha guide on 2026-12-18.
+
 ## 2026-12-13
 
 * **Add**: [meaningful-test-oracles.md](meaningful-test-oracles.md) —

@@ -1,13 +1,13 @@
 ---
 name: project-detection
 description: "Comprehensive detection of project types, build systems, package managers, and CI/CD platforms. Use when needing to analyze a project's tech stack, detect build systems, identify CI/CD platforms, extract build targets, or understand project structure. Triggers on 'detect project type', 'analyze project', 'identify build system', 'detect CI/CD', or 'project analysis'."
-version: 2.0.1
+version: 2.0.2
 owner: "https://github.com/levonk"
 status: "ready"
 date:
   created: "2025-02-01"
-  knowledge-basis: "2026-12-13"
-  last-used: "2026-07-24"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 tags: ["ai/skill", "software-development", "project-detection", "build-systems", "ci-cd", "project-analysis", "tooling", "foundational-component"]
 see-also:
   - skill: project-adopter

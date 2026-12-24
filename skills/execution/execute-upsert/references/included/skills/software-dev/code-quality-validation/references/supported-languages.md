@@ -10,6 +10,7 @@
 - **Linting**: Clippy with comprehensive checks
 - **Formatting**: rustfmt with standard style
 - **Testing**: cargo test with coverage options
+- **Formal verification**: google/anneal through the project `just formal-verify` recipe when present, or `cargo anneal verify` directly when `anneal/request.json` or `proof/Spec.lean` + `proof/Proof.lean` exists; configured scopes are blocking, unconfigured projects print an explicit skip, and `--fast-check` never counts as evidence
 - **Security**: cargo audit, dependency checks
 
 ## Python

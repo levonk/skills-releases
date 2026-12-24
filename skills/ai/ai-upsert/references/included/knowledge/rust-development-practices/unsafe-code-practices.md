@@ -1,12 +1,12 @@
 ---
 type: Practice
 title: Unsafe Code Practices
-description: Unsafe Rust is a last resort — encapsulate it behind safe abstractions (ideally in a separate crate), justify why safe code was impossible, document correctness with SAFETY: comments, never consume a poisoned mutex's contents, and never rely on catch_unwind.
-tags: [rust, unsafe, safety-comments, ffi, mutex-poison, soundness]
+description: Unsafe Rust is a last resort — encapsulate it behind safe abstractions (ideally in a separate crate), justify why safe code was impossible, document correctness with SAFETY: comments, never consume a poisoned mutex's contents, never rely on catch_unwind, and use scoped formal verification where supported for high-cost contracts.
+tags: [rust, unsafe, safety-comments, ffi, mutex-poison, soundness, anneal, formal-verification]
 date:
   created: "2026-10-21"
-  knowledge-basis: "2026-10-21"
-  last-used: "2026-10-27"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 
 sources:
   - id: google-rust-style-guide
@@ -15,6 +15,9 @@ sources:
   - id: beautifulrust
     resource: "https://github.com/morganlinton/BeautifulRust"
     title: "BeautifulRust"
+  - id: google-anneal
+    resource: "https://github.com/google/anneal"
+    title: "google/anneal — formal verification for Rust"
 ---
 
 # Unsafe Code Practices
@@ -78,6 +81,19 @@ defensible uses are the FFI boundary (below — required, since unwinding
 into C is UB) and defense-in-depth around critical entry points where
 `panic=unwind` is guaranteed — never *relied* upon for correctness.
 
+### Formal Verification of Unsafe Contracts
+
+For high-cost unsafe invariants, consider a scoped
+[Anneal formal verification](anneal-formal-verification.md) lane in addition
+to Miri and targeted tests. `Specs.safety` should encode the real caller
+preconditions already required in the `SAFETY:` documentation; do not write a
+vacuous spec merely to make a proof compile. Anneal is alpha and does not
+cover all unsafe Rust, so unsupported constructs remain governed by encapsulation,
+Miri, sanitizer, property-test, and expert-review evidence. If an Anneal scope
+does verify an unsafe function, receipt assumptions, exclusions, taint, and
+unverified required items and residual caller obligations must be reported before the unsafe boundary is treated as
+checked.
+
 ### FFI Boundaries
 
 When `unsafe` exists for FFI:
@@ -122,3 +138,5 @@ When `unsafe` exists for FFI:
 - [Rustfmt and Clippy](rustfmt-clippy-config.md) —
   `undocumented_unsafe_blocks`, `unsafe_op_in_unsafe_fn`,
   `multiple_unsafe_ops_per_block` enforcement
+- [Anneal Formal Verification](anneal-formal-verification.md) — scoped proof
+  lane for safety and correctness contracts when supported

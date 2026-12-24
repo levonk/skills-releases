@@ -5,8 +5,8 @@ description: Synthesis of CI/CD and testing practices — hybrid Playwright/Stag
 tags: [ci-cd, testing, playwright, stagehand, vitest, quality, overview, synthesis, agent-browser, agent-device, finalrun-agent, ui-coverage, ux-usability, test-oracles, tautological-tests, formal-verification, property-based-testing, production-testing]
 date:
   created: "2026-07-17"
-  knowledge-basis: "2026-12-13"
-  last-used: "2026-12-13"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 sources:
   - id: adr-20260104001-hybrid-webui-testing-playwright-stagehand
     resource: "internal-docs/adr/adr-20260104001-hybrid-webui-testing-playwright-stagehand.md"
@@ -178,12 +178,12 @@ vitest-runner → playwright-stagehand → quality-scripts → pre-commit-parity
 | UI Coverage | [UI Requirements Coverage](ui-requirements-coverage.md) | Missing UI elements, unreachable flows, undocumented state changes |
 | UX Usability | [UX Usability Testing](ux-usability-testing.md) | Unusable UIs — elements present but users cannot figure out how to accomplish tasks |
 | Speed | [Fast Test Feedback](fast-test-feedback.md) | Slow suites that get weakened (tests disabled/optional) instead of fixed; every change running the full suite |
-| Rust CI | [Rust CI Tooling](rust-ci-tooling.md) | No Rust CI content — missing cargo-deny, cargo-audit, cargo-nextest, cross-compilation |
+| Rust CI | [Rust CI Tooling](rust-ci-tooling.md) | No Rust CI content — missing cargo-deny, cargo-audit, cargo-nextest, cross-compilation, formal-verification lane |
 | Snapshots | [Snapshot Testing (Rust)](snapshot-testing-rust.md) | Brittle assertions for complex output, no snapshot review workflow |
 | Coverage | [Coverage Tooling (Rust)](coverage-tooling-rust.md) | No coverage thresholds, missing HTML reports, no CI integration |
 | Property | [Property-Based Testing (Rust)](property-based-testing-rust.md) | Only example-based tests, missing invariant testing, no shrinking |
 | Oracle | [Meaningful Test Oracles](meaningful-test-oracles.md) | Tautological tests that cannot fail, mock theater, coverage theater, unreviewed snapshots, unfalsifiable acceptance gates |
-| Formal | [Formal Verification for State Machines and Logic](formal-verification-state-machines.md) | Rare state orderings, deadlock, invalid transitions, and logical steps that example-based tests never enumerate |
+| Formal | [Formal Verification for State Machines and Logic](formal-verification-state-machines.md) | Rare state orderings, deadlock, invalid transitions, logical steps, and Rust implementation contracts that example-based tests never enumerate |
 | UI Properties | [UI Property-Based Testing](ui-property-based-testing.md) | Scripted paths miss unexpected but valid interaction sequences; random exploration lacks explicit correctness properties |
 | Environments | [Testing Across Environments](testing-across-environments.md) | Monolithic test phase, production fatalism, uncontrolled blast radius, no release/post-release learning loop |
 

@@ -14,11 +14,11 @@ readonly NC='\033[0m' # No Color
 
 # Logging functions
 log_info() {
-	echo -e "${GREEN}[INFO]${NC} $1"
+	echo -e "${GREEN}[INFO]${NC} $1" >&2
 }
 
 log_warn() {
-	echo -e "${YELLOW}[WARN]${NC} $1"
+	echo -e "${YELLOW}[WARN]${NC} $1" >&2
 }
 
 log_error() {
@@ -26,7 +26,7 @@ log_error() {
 }
 
 log_debug() {
-	echo -e "${BLUE}[DEBUG]${NC} $1"
+	echo -e "${BLUE}[DEBUG]${NC} $1" >&2
 }
 
 # Extract targets from package.json scripts
@@ -80,7 +80,51 @@ extract_cargo_targets() {
 	echo "	cargo fmt"
 	echo ""
 	echo "clippy:"
-	echo "	cargo clippy -- -D warnings"
+	echo "	cargo clippy --all-targets -- -D warnings"
+	echo ""
+	echo "install:"
+	echo "	cargo build"
+	echo ""
+	echo "lint:"
+	echo "	cargo clippy --all-targets -- -D warnings"
+	echo ""
+	echo "typecheck:"
+	echo "	cargo check"
+	echo ""
+	cat <<'EOF'
+formal-verify:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p target/anneal
+    if [ -f anneal/request.json ]; then
+        cargo anneal verify --request anneal/request.json --receipt-out target/anneal/receipt.json
+    elif [ -f proof/Spec.lean ] && [ -f proof/Proof.lean ]; then
+        cargo anneal verify --manifest-path Cargo.toml --proof-dir proof --receipt-out target/anneal/receipt.json
+    else
+        echo "Anneal is not configured." >&2
+        echo "Create anneal/request.json or proof/Spec.lean + proof/Proof.lean first." >&2
+        echo "Run 'cargo anneal skill' for upstream authoring guidance." >&2
+        exit 2
+    fi
+
+validate:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo fmt -- --check
+    cargo clippy --all-targets -- -D warnings
+    cargo test
+    cargo doc --no-deps
+    cargo audit
+    cargo outdated --exit-code 0 || true
+    if [ -f anneal/request.json ] || { [ -f proof/Spec.lean ] && [ -f proof/Proof.lean ]; }; then
+        just formal-verify
+    elif [ "${ANNEAL_REQUIRED:-0}" = "1" ]; then
+        echo "ANNEAL_REQUIRED=1 but no Anneal request/proof configuration exists" >&2
+        exit 2
+    else
+        echo "Anneal formal verification not configured; skipping"
+    fi
+EOF
 }
 
 # Extract targets from Makefile
@@ -444,10 +488,20 @@ EOF
 	fi
 
 	if [[ "$found_configs" == "true" ]]; then
-		# Add common loop targets
+		# Add common loop targets. Use recipe bodies rather than dependency lists
+		# so the generated file parses even when a source manifest does not provide
+		# every standardized target; a missing target then fails explicitly at runtime.
 		echo "# Common development targets" >>"$output_file"
-		echo "loop: || (install build test)" >>"$output_file"
-		echo "ci: || (install lint test build)" >>"$output_file"
+		echo "loop:" >>"$output_file"
+		echo "	just install" >>"$output_file"
+		echo "	just build" >>"$output_file"
+		echo "	just test" >>"$output_file"
+		echo "" >>"$output_file"
+		echo "ci:" >>"$output_file"
+		echo "	just install" >>"$output_file"
+		echo "	just lint" >>"$output_file"
+		echo "	just test" >>"$output_file"
+		echo "	just build" >>"$output_file"
 		echo "" >>"$output_file"
 
 		log_info "✓ Generated justfile from existing configurations"
@@ -492,7 +546,7 @@ show_available_targets() {
 
 	if [[ -f "Cargo.toml" ]]; then
 		log_info "=== Cargo.toml (standard targets) ==="
-		echo "build, test, run, check, clean, fmt, clippy"
+		echo "build, test, run, check, clean, fmt, clippy, install, lint, typecheck, validate, formal-verify"
 		found_any=true
 	fi
 

@@ -23,6 +23,7 @@ captures specific requirements and patterns sourced from real boilerplate ADRs.
 * [Container Support](container-support.md) - Multi-stage Dockerfile, non-root user, healthcheck, docker-compose
 * [Security and Auditing](security-auditing.md) - cargo audit, secrecy crate, zeroize, input validation
 * [Quality Gates](quality-gates.md) - Pre-commit hooks, CI/CD multi-version testing, cross-platform validation
+* [Anneal Formal Verification](anneal-formal-verification.md) - Scoped google/anneal Rust verification lane with Lean specs, proofs, receipts, and alpha boundaries
 * [Tree-Sitter AST Queries](tree-sitter-ast-queries.md) - Query syntax for linting, multi-language query organization, performance for large codebases
 * [Clap CLI Patterns](clap-cli-patterns.md) - Derive vs builder, subcommand organization, argument validators, shell completion
 * [TOML Config Validation](toml-config-validation.md) - serde + toml schema validation, profile merging, config migration, hot-reload

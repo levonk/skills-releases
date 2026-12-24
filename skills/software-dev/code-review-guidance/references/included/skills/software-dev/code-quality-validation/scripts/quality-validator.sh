@@ -225,43 +225,43 @@ tool_available() {
 # Resolve the Node package manager through the shared detector. pnpm is the
 # canonical fallback; foreign lockfiles remain supported as explicit target-project exceptions.
 resolve_node_package_manager() {
-  NODE_PKG_MANAGER="pnpm"
-  NODE_PKG_RUNNER=""
-  NODE_PKG_AVAILABLE="true"
-  NODE_PKG_RECOMMENDATION=""
+	NODE_PKG_MANAGER="pnpm"
+	NODE_PKG_RUNNER=""
+	NODE_PKG_AVAILABLE="true"
+	NODE_PKG_RECOMMENDATION=""
 
-  local detector="$SCRIPT_DIR/detect-package-manager.sh"
-  [[ -x "$detector" ]] || return 0
+	local detector="$SCRIPT_DIR/detect-package-manager.sh"
+	[[ -x "$detector" ]] || return 0
 
-  local pkg_json
-  pkg_json="$($detector "$PWD" --json 2>/dev/null || true)"
-  [[ -n "$pkg_json" ]] || return 0
+	local pkg_json
+	pkg_json="$($detector "$PWD" --json 2>/dev/null || true)"
+	[[ -n "$pkg_json" ]] || return 0
 
-  local manager runner available recommendation
-  manager="$(printf '%s' "$pkg_json" | grep -oE '"manager":"[^"]*"' | head -1 | sed 's/"manager":"//;s/"//')"
-  runner="$(printf '%s' "$pkg_json" | grep -oE '"runner":"[^"]*"' | head -1 | sed 's/"runner":"//;s/"//')"
-  available="$(printf '%s' "$pkg_json" | grep -oE '"available":(true|false)' | head -1 | sed 's/"available"://')"
-  recommendation="$(printf '%s' "$pkg_json" | grep -oE '"recommendation":"[^"]*"' | head -1 | sed 's/"recommendation":"//;s/"//')"
-  [[ -n "$manager" ]] && NODE_PKG_MANAGER="$manager"
-  [[ -n "$runner" ]] && NODE_PKG_RUNNER="$runner"
-  [[ -n "$available" ]] && NODE_PKG_AVAILABLE="$available"
-  NODE_PKG_RECOMMENDATION="$recommendation"
+	local manager runner available recommendation
+	manager="$(printf '%s' "$pkg_json" | grep -oE '"manager":"[^"]*"' | head -1 | sed 's/"manager":"//;s/"//')"
+	runner="$(printf '%s' "$pkg_json" | grep -oE '"runner":"[^"]*"' | head -1 | sed 's/"runner":"//;s/"//')"
+	available="$(printf '%s' "$pkg_json" | grep -oE '"available":(true|false)' | head -1 | sed 's/"available"://')"
+	recommendation="$(printf '%s' "$pkg_json" | grep -oE '"recommendation":"[^"]*"' | head -1 | sed 's/"recommendation":"//;s/"//')"
+	[[ -n "$manager" ]] && NODE_PKG_MANAGER="$manager"
+	[[ -n "$runner" ]] && NODE_PKG_RUNNER="$runner"
+	[[ -n "$available" ]] && NODE_PKG_AVAILABLE="$available"
+	NODE_PKG_RECOMMENDATION="$recommendation"
 }
 
 # Run a Node package-manager command through the runner reported by the shared
 # detector. The runner already encodes devbox/mise/nix wrapping when needed, so
 # it must not be passed through run_command again (which would double-wrap).
 run_node_package_command() {
-  if [[ -n "${NODE_PKG_RUNNER:-}" ]]; then
-    local runner_parts=()
-    read -r -a runner_parts <<<"$NODE_PKG_RUNNER"
-    if [[ "$DEBUG" == "true" ]]; then
-      log_info "Command: ${runner_parts[*]} $*"
-    fi
-    "${runner_parts[@]}" "$@"
-  else
-    run_command "$NODE_PKG_MANAGER" "$@"
-  fi
+	if [[ -n "${NODE_PKG_RUNNER:-}" ]]; then
+		local runner_parts=()
+		read -r -a runner_parts <<<"$NODE_PKG_RUNNER"
+		if [[ "$DEBUG" == "true" ]]; then
+			log_info "Command: ${runner_parts[*]} $*"
+		fi
+		"${runner_parts[@]}" "$@"
+	else
+		run_command "$NODE_PKG_MANAGER" "$@"
+	fi
 }
 
 # JavaScript/TypeScript validation
@@ -300,21 +300,21 @@ validate_javascript() {
 		log_warning "Prettier not available"
 	fi
 
-  # Dependency audit (pnpm canonical; npm only for explicit npm-target projects)
-  if [[ -f "package.json" ]]; then
-    resolve_node_package_manager
-    if [[ "$NODE_PKG_AVAILABLE" != "true" ]]; then
-      log_warning "$NODE_PKG_MANAGER not available for dependency audit"
-      [[ -n "$NODE_PKG_RECOMMENDATION" ]] && log_warning "$NODE_PKG_RECOMMENDATION"
-    elif [[ "$NODE_PKG_MANAGER" == "pnpm" || "$NODE_PKG_MANAGER" == "npm" ]]; then
-      log_tool "Running $NODE_PKG_MANAGER audit"
-      if run_node_package_command audit --audit-level moderate; then
-        log_success "$NODE_PKG_MANAGER audit passed"
-      else
-        log_warning "$NODE_PKG_MANAGER audit found vulnerabilities"
-        ((issues++))
-      fi
-    fi
+	# Dependency audit (pnpm canonical; npm only for explicit npm-target projects)
+	if [[ -f "package.json" ]]; then
+		resolve_node_package_manager
+		if [[ "$NODE_PKG_AVAILABLE" != "true" ]]; then
+			log_warning "$NODE_PKG_MANAGER not available for dependency audit"
+			[[ -n "$NODE_PKG_RECOMMENDATION" ]] && log_warning "$NODE_PKG_RECOMMENDATION"
+		elif [[ "$NODE_PKG_MANAGER" == "pnpm" || "$NODE_PKG_MANAGER" == "npm" ]]; then
+			log_tool "Running $NODE_PKG_MANAGER audit"
+			if run_node_package_command audit --audit-level moderate; then
+				log_success "$NODE_PKG_MANAGER audit passed"
+			else
+				log_warning "$NODE_PKG_MANAGER audit found vulnerabilities"
+				((issues++))
+			fi
+		fi
 	fi
 
 	# Tests
@@ -322,24 +322,93 @@ validate_javascript() {
 		local test_script
 		test_script=$(jq -r '.scripts.test // empty' package.json 2>/dev/null || echo "")
 		if [[ -n "$test_script" ]]; then
-      resolve_node_package_manager
-      if [[ "$NODE_PKG_AVAILABLE" != "true" ]]; then
-        log_warning "$NODE_PKG_MANAGER not available for tests"
-        [[ -n "$NODE_PKG_RECOMMENDATION" ]] && log_warning "$NODE_PKG_RECOMMENDATION"
-        ((issues++))
-      else
-        log_tool "Running $NODE_PKG_MANAGER test"
-        if run_node_package_command test; then
-          log_success "Tests passed"
-        else
-          log_error "Tests failed"
-          ((issues++))
-        fi
-      fi
+			resolve_node_package_manager
+			if [[ "$NODE_PKG_AVAILABLE" != "true" ]]; then
+				log_warning "$NODE_PKG_MANAGER not available for tests"
+				[[ -n "$NODE_PKG_RECOMMENDATION" ]] && log_warning "$NODE_PKG_RECOMMENDATION"
+				((issues++))
+			else
+				log_tool "Running $NODE_PKG_MANAGER test"
+				if run_node_package_command test; then
+					log_success "Tests passed"
+				else
+					log_error "Tests failed"
+					((issues++))
+				fi
+			fi
 		fi
 	fi
 
 	return $issues
+}
+
+# Return success when an Anneal verification scope is configured.
+anneal_scope_configured() {
+	[[ -f "anneal/request.json" ]] || { [[ -f "proof/Spec.lean" ]] && [[ -f "proof/Proof.lean" ]]; }
+}
+
+# Run Anneal formal verification when the project has a declared proof scope.
+# Missing scope is an explicit skip; configured scope is blocking.
+validate_rust_anneal() {
+	if ! anneal_scope_configured; then
+		if [[ "${ANNEAL_REQUIRED:-0}" == "1" ]]; then
+			log_error "ANNEAL_REQUIRED=1 but no Anneal request/proof configuration exists"
+			return 1
+		fi
+		log_info "Anneal formal verification not configured; skipping"
+		return 0
+	fi
+
+	local project_justfile=""
+	if [[ -f "justfile" ]]; then
+		project_justfile="justfile"
+	elif [[ -f "Justfile" ]]; then
+		project_justfile="Justfile"
+	fi
+	if [[ -n "$project_justfile" ]] && grep -Eq '^formal-verify:' "$project_justfile"; then
+		log_tool "Running project formal-verify recipe"
+		if run_command just formal-verify; then
+			log_success "Anneal verification passed"
+			log_info "Inspect receipt: cargo anneal inspect target/anneal/receipt.json --allow-anneal-unstable=capture_alpha,mir_ast,mir_semantics,refinement"
+			log_info "Record receipt scope, assumptions, exclusions, sandbox, taint, unverified required items, and residual caller obligations"
+			return 0
+		fi
+		log_error "Anneal verification failed or is unsupported in this environment"
+		log_error "Do not treat --fast-check/UNVERIFIED_DEV_ONLY as proof; inspect the receipt and document fallback evidence if alpha coverage is unsupported"
+		return 1
+	fi
+
+	if ! run_command cargo --version >/dev/null 2>&1; then
+		log_error "cargo not available in the configured environment for Anneal verification"
+		return 1
+	fi
+
+	if ! run_command cargo anneal --version >/dev/null 2>&1; then
+		log_error "cargo-anneal is unavailable or not set up for a configured proof scope"
+		log_error "Install deliberately with: cargo install --locked cargo-anneal@<published-alpha-version> && cargo anneal setup"
+		return 1
+	fi
+
+	mkdir -p target/anneal
+	local anneal_args=(anneal verify)
+	if [[ -f "anneal/request.json" ]]; then
+		anneal_args+=(--request anneal/request.json)
+	else
+		anneal_args+=(--manifest-path Cargo.toml --proof-dir proof)
+	fi
+	anneal_args+=(--receipt-out target/anneal/receipt.json)
+
+	log_tool "Running Anneal formal verification"
+	if run_command cargo "${anneal_args[@]}"; then
+		log_success "Anneal verification passed"
+		log_info "Inspect receipt: cargo anneal inspect target/anneal/receipt.json --allow-anneal-unstable=capture_alpha,mir_ast,mir_semantics,refinement"
+		log_info "Record receipt scope, assumptions, exclusions, sandbox, taint, unverified required items, and residual caller obligations"
+		return 0
+	fi
+
+	log_error "Anneal verification failed or is unsupported in this environment"
+	log_error "Do not treat --fast-check/UNVERIFIED_DEV_ONLY as proof; inspect the receipt and document fallback evidence if alpha coverage is unsupported"
+	return 1
 }
 
 # Rust validation
@@ -351,7 +420,7 @@ validate_rust() {
 	# Clippy
 	if tool_available cargo; then
 		log_tool "Running Clippy"
-		if run_command cargo clippy -- -D warnings; then
+		if run_command cargo clippy --all-targets -- -D warnings; then
 			log_success "Clippy passed"
 		else
 			log_error "Clippy failed"
@@ -385,6 +454,11 @@ validate_rust() {
 			log_error "Tests failed"
 			((issues++))
 		fi
+	fi
+
+	# Anneal formal verification (conditional but blocking once configured)
+	if ! validate_rust_anneal; then
+		((issues++))
 	fi
 
 	# Cargo audit
@@ -666,13 +740,13 @@ run_validation() {
 			case "$lang" in
 			"javascript")
 				if [[ -f "package.json" ]] && jq -e '.scripts.test' package.json >/dev/null 2>&1; then
-          resolve_node_package_manager
-          if [[ "$NODE_PKG_AVAILABLE" == "true" ]]; then
-            run_node_package_command test || ((TOTAL_ISSUES++))
-          else
-            log_warning "$NODE_PKG_MANAGER not available for tests"
-            ((TOTAL_ISSUES++))
-          fi
+					resolve_node_package_manager
+					if [[ "$NODE_PKG_AVAILABLE" == "true" ]]; then
+						run_node_package_command test || ((TOTAL_ISSUES++))
+					else
+						log_warning "$NODE_PKG_MANAGER not available for tests"
+						((TOTAL_ISSUES++))
+					fi
 				fi
 				;;
 			"rust") run_command cargo test || ((TOTAL_ISSUES++)) ;;
@@ -763,6 +837,7 @@ health_check() {
 		"prettier:Code formatting"
 		"cargo:Rust package manager"
 		"rustfmt:Rust formatting"
+		"cargo-anneal:Rust formal verification (required only when Anneal artifacts exist)"
 		"python:Python interpreter"
 		"pytest:Python testing"
 		"black:Python formatting"

@@ -1,5 +1,26 @@
 # Directory Update Log
 
+## 2026-12-18
+
+* **Ingest**: Ingested [google/anneal](https://github.com/google/anneal) —
+  Google's alpha formal verifier for Rust. Anneal checks a Rust program,
+  an out-of-line Lean specification, and a Lean proof together, emits a
+  Receipt Schema v3, and fails closed on unsupported hosts, crate shapes,
+  configuration, and MIR constructs. Boundary recorded: alpha software, not
+  a universal correctness oracle or a replacement for tests/clippy/Miri;
+  `--fast-check` is development-only and never evidence. One new concept
+  page:
+  - [anneal-formal-verification.md](anneal-formal-verification.md) — scoped
+    verification topology, install/setup, justfile integration, CI wiring,
+    receipt interpretation, story/task completion requirements, and
+    anti-patterns.
+* **Update**: Updated [quality-gates.md](quality-gates.md),
+  [testing-strategy.md](testing-strategy.md),
+  [unsafe-code-practices.md](unsafe-code-practices.md),
+  [index.md](index.md), and [overview.md.tmpl](overview.md.tmpl) so a
+  configured Anneal scope is a blocking validation lane while unconfigured
+  projects skip explicitly rather than pretending universal alpha coverage.
+
 ## 2026-12-13
 
 * **Update**: Cross-linked [testing-strategy.md](testing-strategy.md) to the

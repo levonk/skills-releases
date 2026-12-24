@@ -87,8 +87,8 @@ bootstrap:
     just _devbox bootstrap_impl
 
 # Development loop targets
-loop: || (bootstrap build test dev)
-ci: || (bootstrap lint typecheck test build)
+loop: bootstrap build test dev
+ci: bootstrap lint typecheck test build
 ```
 
 ### Universal devbox.json Scripts

@@ -12,7 +12,7 @@ detect_project_type() → get_helper_script() → execute helper_script "$@"
 - **`dev-loop-helper.sh`**: Generic development loop with comprehensive environment support
 - **`node-loop-helper.sh`**: Node.js-specific logic (package manager detection, justfile generation)
 - **`python-loop-helper.sh`**: Python-specific logic (Poetry, pipenv, uv, requirements.txt)
-- **`rust-loop-helper.sh`**: Rust-specific logic (Cargo, clippy, justfile)
+- **`rust-loop-helper.sh`**: Rust-specific logic (Cargo, clippy, justfile, conditional Anneal formal verification)
 - **`go-loop-helper.sh`**: Go-specific logic (go mod, build, test)
 - **`cmake-loop-helper.sh`**: CMake-specific logic
 - **`make-loop-helper.sh`**: Makefile-specific logic
@@ -25,7 +25,7 @@ detect_project_type() → get_helper_script() → execute helper_script "$@"
 **Language-Specific Features:**
 - **Node.js**: Package manager detection (pnpm, yarn, npm), justfile generation
 - **Python**: Package manager detection (Poetry, pipenv, uv), virtual environments
-- **Rust**: Cargo integration, clippy linting, workspace management
+- **Rust**: Cargo integration, clippy linting, workspace management, conditional `just formal-verify` when Anneal proof artifacts exist
 - **Go**: Go mod support, build/test commands, workspace management
 
 ### Benefits

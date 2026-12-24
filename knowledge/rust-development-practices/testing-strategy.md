@@ -5,8 +5,8 @@ description: Multi-level Rust testing — inline unit tests, integration tests i
 tags: [rust, testing, unit-tests, integration-tests, doc-tests, benchmarks, proptest]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-07-17"
-  last-used: "2026-11-14"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 
 sources:
   - id: levonk-base-boilerplate
@@ -21,6 +21,9 @@ sources:
   - id: makepad-relax
     resource: "https://github.com/makepad/relax"
     title: "Relax — Rust JIT (makepad)"
+  - id: google-anneal
+    resource: "https://github.com/google/anneal"
+    title: "google/anneal — formal verification for Rust"
 ---
 
 # Testing Strategy
@@ -71,6 +74,19 @@ data inspection), never a `Default` that performs I/O.
   snapshots — see [Macro Guidelines](macro-guidelines.md)
 - **Bevy systems** — headless `App` tests plus a whole-plugin smoke test;
   see [Bevy ECS Conventions](bevy-ecs-conventions.md)
+- **Anneal formal verification** — when a crate or selected function has a
+  Lean specification and proof, run `just formal-verify`; see
+  [Anneal Formal Verification](anneal-formal-verification.md)
+
+### Formal Verification Is Additional Evidence
+
+Tests remain mandatory even when Anneal proves a scoped property. Anneal
+checks the exact specification, proof, and program scope in its receipt; it
+does not enumerate integration behavior, unsupported MIR, unverified required items,
+or requirements that were never formalized. Conversely, a test suite is not a
+substitute for updating `Spec.lean` and `Proof.lean` when code inside a
+configured Anneal scope changes. Treat proof-bearing changes as both test
+changes and verification-spec changes.
 
 ### Dev-Loop Test Runs
 
@@ -124,6 +140,7 @@ pub fn setup_test_logger() {
 ## Related Concepts
 
 - [Quality Gates](quality-gates.md) — CI runs all test types
+- [Anneal Formal Verification](anneal-formal-verification.md) — scoped formal lane that complements tests
 - [Meaningful Test Oracles](https://github.com/levonk/skills-releases/blob/main/knowledge/cicd-testing-practices/meaningful-test-oracles.md) —
   cross-language anti-tautological oracle rules
 - [Async Patterns](async-patterns.md) — Async test macro pattern

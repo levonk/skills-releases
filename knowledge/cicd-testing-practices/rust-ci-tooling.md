@@ -1,12 +1,12 @@
 ---
 type: Practice
 title: Rust CI Tooling
-description: cargo-deny, cargo-audit, cargo-outdated, cargo-nextest, cargo-release, and cross form the CI backbone for Rust projects. License, advisory, ban, and drift checks gate every PR; parallel test execution with JUnit output feeds CI dashboards; weekly dependency update PRs keep Cargo.lock fresh.
-tags: [ci-cd, testing, rust, cargo-deny, cargo-audit, cargo-outdated, cargo-nextest, cargo-release, cross]
+description: cargo-deny, cargo-audit, cargo-outdated, cargo-nextest, cargo-release, and cross form the CI backbone for Rust projects. License, advisory, ban, and drift checks gate every PR; parallel test execution with JUnit output feeds CI dashboards; weekly dependency update PRs keep Cargo.lock fresh. A scoped google/anneal lane adds formal verification when proof artifacts exist.
+tags: [ci-cd, testing, rust, cargo-deny, cargo-audit, cargo-outdated, cargo-nextest, cargo-release, cross, anneal, formal-verification]
 date:
   created: "2026-08-05"
-  knowledge-basis: "2026-08-05"
-  last-used: "2026-08-20"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 
 sources:
   - id: project-lint-audit
@@ -18,6 +18,9 @@ sources:
   - id: levonk-base-boilerplate-weekly
     resource: "_shared/.github/workflows/rust-weekly-outdated.yml.jinja"
     title: "levonk-base-boilerplate"
+  - id: google-anneal
+    resource: "https://github.com/google/anneal"
+    title: "google/anneal — formal verification for Rust"
 ---
 
 # Rust CI Tooling
@@ -34,8 +37,10 @@ security patches, and no PR is ever created to bring it current.
 
 ## Practice
 
-Wire six cargo subcommands into every Rust CI pipeline. Run them in the
-same script locally and in CI so behavior stays identical.
+Wire six cargo subcommands into every Rust CI pipeline. Add the conditional
+Anneal formal-verification lane when the project carries an Anneal request or
+proof artifacts. Run them in the same script locally and in CI so behavior
+stays identical.
 
 ### cargo-deny — License, Advisory, and Ban Checks
 
@@ -108,17 +113,63 @@ cross test --target aarch64-unknown-linux-gnu
 cross build --target x86_64-pc-windows-gnu
 ```
 
+### cargo-anneal — Scoped Formal Verification
+
+Anneal is not one of the always-applicable base cargo checks: it is alpha,
+platform/crate-shape constrained, and requires a specification plus proof.
+The `--manifest-path` proof-directory shortcut fails closed on ordinary Cargo
+configuration such as `[lints]`, `[profile.*]`, `[patch.*]`, and most
+compilation-affecting `.cargo` settings; real projects commonly need an
+explicit `anneal/request.json` instead. When `anneal/request.json` or
+`proof/Spec.lean` + `proof/Proof.lean` exists,
+the project must expose `just formal-verify` and CI must run it on a supported
+pinned platform — currently prefer x86-64 Linux/glibc. Exit 1 (proof failure),
+exit 2 (setup/unsupported input), and exit 3 (`--fast-check` development mode)
+all fail the CI gate. Only exit 0 plus an inspected Receipt Schema v3 counts,
+and even then scope, assumptions, exclusions, and taint must be reported. Use
+`cargo anneal inspect target/anneal/receipt.json` with
+`--allow-anneal-unstable=capture_alpha,mir_ast,mir_semantics,refinement` for
+offline receipt validation; do not use `--passive` for audit because it
+disables status and taint gates. Replace `<published-alpha-version>` with the
+exact semver from a published `anneal-v<version>` GitHub prerelease (without the `anneal-v`
+prefix).
+
+```yaml
+formal-verify:
+  runs-on: ubuntu-24.04
+  steps:
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: just
+    - run: cargo install --locked cargo-anneal@<published-alpha-version>
+    - run: cargo anneal setup </dev/null
+    - run: just formal-verify
+```
+
+When no Anneal configuration exists, the local validation script prints an
+explicit informational skip. Do not add a green no-op CI job that looks like
+formal evidence. Projects requiring coverage use `ANNEAL_REQUIRED=1` so a
+missing configuration fails validation. See
+[Anneal Formal Verification](https://github.com/levonk/skills-releases/blob/main/knowledge/rust-development-practices/anneal-formal-verification.md).
+
 ### Shared CI Workflow (boilerplate)
 
 The levonk-base-boilerplate provides a shared CI workflow at
 `_shared/.github/workflows/rust-ci.yml.jinja` that both Rust boilerplates
-(CLI and package) consume via Jinja include. It provides 5 jobs:
+(CLI and package) consume via Jinja include. The pinned shared workflow
+currently provides 5 base jobs and does **not** include an Anneal job:
 
 - `test` — cargo test (matrix: ubuntu/macos/windows)
 - `lint` — clippy + fmt check
 - `build` — cargo build --release (matrix)
 - `security` — cargo audit (blocking)
 - `outdated-check` — cargo outdated (non-blocking, `continue-on-error: true`)
+
+A project with an Anneal proof scope must add the conditional `formal-verify`
+job shown above itself (or update the shared boilerplate upstream and consume
+the newer pin). Do not add a green no-op job when no proof scope exists.
 
 ### Weekly Dependency Update Workflow
 
@@ -163,6 +214,20 @@ jobs:
         with:
           path: target/nextest-junit.xml
           reporter: java-junit
+
+  formal-verify:
+    runs-on: ubuntu-24.04
+    # Include this job only when the repository has anneal/request.json or
+    # proof/Spec.lean + proof/Proof.lean; otherwise prefer no job over a green no-op.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - run: cargo install --locked cargo-anneal@<published-alpha-version>
+      - run: cargo anneal setup </dev/null
+      - run: just formal-verify
 ```
 
 ## Related Concepts
@@ -170,4 +235,5 @@ jobs:
 - [Pre-Commit CI Parity](pre-commit-ci-parity.md) — Run these same checks locally via the shared quality script
 - [Shared Quality Scripts](shared-quality-scripts.md) — Single entry point for both hook and CI
 - [Quality Gates](https://github.com/levonk/skills-releases/blob/main/knowledge/rust-development-practices/quality-gates.md) — Full validation pipeline + weekly update workflow
+- [Anneal Formal Verification](https://github.com/levonk/skills-releases/blob/main/knowledge/rust-development-practices/anneal-formal-verification.md) — scoped proof lane, receipt semantics, and setup contract
 - [Security and Auditing](https://github.com/levonk/skills-releases/blob/main/knowledge/rust-development-practices/security-auditing.md) — cargo audit + cargo outdated in the validation pipeline

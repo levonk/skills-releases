@@ -35,8 +35,62 @@ configure_rust_project() {
 	# Handle Rust analyzer configuration
 	configure_rust_analyzer_config "$project_path" "$mode"
 
+	# Handle formal-verification lane documentation
+	configure_anneal_verification "$project_path" "$mode"
+
 	# Handle framework-specific configs
 	configure_rust_framework_configs "$project_path" "$mode" "$app_type" "$project_type"
+}
+
+# Configure Anneal formal-verification lane documentation
+configure_anneal_verification() {
+	local project_path="$1"
+	local mode="$2"
+
+	if [[ ! -f "$project_path/anneal/README.md" ]]; then
+		mkdir -p "$project_path/anneal"
+		cat >"$project_path/anneal/README.md" <<'EOF'
+# Anneal Formal Verification Lane
+
+This directory is reserved for an optional `request.json` used by
+`cargo anneal verify --request anneal/request.json`. Do not commit placeholder
+proofs or a green no-op job.
+
+Configure either:
+
+- `anneal/request.json` for an explicit verification request, or
+- `proof/Spec.lean` + `proof/Proof.lean` at the repository root for the
+  standard proof-directory layout.
+
+Once either shape exists, `just validate` runs `just formal-verify` and the
+lane is blocking. Anneal is alpha and platform/crate-shape constrained: the
+current alpha targets x86-64 Linux/glibc, a limited version-dependent MIR
+subset, and single library or binary crates with no required normal or build
+dependencies. The `--manifest-path` shortcut also fails closed on ordinary
+Cargo configuration such as `[lints]`, `[profile.*]`, `[patch.*]`, and most
+compilation-affecting `.cargo` settings; use explicit `anneal/request.json`
+there rather than weakening project configuration. Use a supported x86-64
+Linux/glibc CI runner and inspect the Receipt Schema v3 for scope, assumptions,
+exclusions, and taint. `--fast-check` is development-only and never counts as
+proof.
+
+Setup (replace `<published-alpha-version>` with the exact semver from a
+published `anneal-v<version>` GitHub prerelease, without the `anneal-v` prefix):
+
+```bash
+cargo install --locked cargo-anneal@<published-alpha-version>
+cargo anneal setup
+cargo anneal skill
+```
+
+In CI and other non-interactive shells, use `cargo anneal setup </dev/null` so
+an old-cache cleanup prompt cannot block. Pass `--clear-old` only when pruning
+older cached toolchain directories is intentional.
+EOF
+		log_info "✓ Created anneal/README.md formal-verification lane guide"
+	elif [[ "$mode" == "standardize" ]]; then
+		log_info "Anneal formal-verification guide already present"
+	fi
 }
 
 # Configure Cargo.toml
@@ -436,6 +490,7 @@ EOF
 
 # Export functions for use by adopt-project.sh
 export -f configure_rust_project
+export -f configure_anneal_verification
 export -f configure_cargo_toml
 export -f configure_rustfmt_config
 export -f configure_clippy_config

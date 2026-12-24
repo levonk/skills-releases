@@ -6,8 +6,8 @@ use: "When breaking a PRD into implementable task stories with dependency tracki
 role: "Technical Lead"
 date:
   created: "2026-07-11"
-  knowledge-basis: "2026-07-30"
-  last-used: "2026-07-30"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 tags:
   - "ai/workflow/software-dev/tasks/from-prd"
   - "task-generation"
@@ -666,7 +666,8 @@ Stories should contain sections for:
 - Sub-Tasks: actionable steps, each referencing target files
 - Relevant Files: code files and test files impacted
 - Acceptance Criteria: verifiable outcomes
-- Test Plan: unit, lint, types, and any e2e notes
+- Test Plan: unit, lint, types, any e2e notes, and formal verification when configured
+- Verification & Proof: when the project has an Anneal scope (`anneal/request.json` or `proof/Spec.lean` + `proof/Proof.lean`), stories that touch verified code list the required spec/proof file updates and a `just formal-verify` verification row. Stories that add unsafe/FFI/critical invariants either select an Anneal scope or document why the alpha verifier cannot cover the construct plus the fallback evidence (Miri, property tests, targeted tests, or review)
 - Observability: logging/metrics/traces updates
 - Compliance: regulatory/data handling concerns
 - Risks & Mitigations: notable risks and how to reduce them
@@ -703,10 +704,10 @@ Before moving from high-level stories to detailed sub-tasks:
 1. **Receive PRD Reference:** The user points the AI to a specific PRD file. If you didn't get this you must ask for it.
 2. If the PRD file is not descriptively named, give it a descriptive name and use `git mv` (if necessary to rename it and move it to the proper location.)
 3. **Analyze PRD:** The AI reads and analyzes the functional requirements, user stories, and other sections of the specified PRD.
-4. [fork] **Derive Context (Mandatory - Separate Phase):** Use available tools (grep, find, codegraph, read) to identify relevant files, existing patterns, build/test/lint commands for each story. This context MUST be inlined in each story file — never say "as discussed" or "see PRD".
+4. [fork] **Derive Context (Mandatory - Separate Phase):** Use available tools (grep, find, codegraph, read) to identify relevant files, existing patterns, build/test/lint commands for each story. Detect whether the project has an Anneal proof scope (`anneal/request.json` or `proof/Spec.lean` + `proof/Proof.lean`); when present, inline `just formal-verify` and the relevant proof files into affected stories. This context MUST be inlined in each story file — never say "as discussed" or "see PRD".
 5. **Phase 1: Generate Parallel Story Sets:** Based on the PRD analysis, propose sequential phases. Within each phase, define parallel stories that can be developed simultaneously. Organize stories for **PARALLEL** execution using Git worktrees. Present only the high-level story list first (no sub-tasks yet). Inform the user: "I have generated the high-level tasks based on the PRD. Ready to generate the sub-tasks? Respond with 'Go' to proceed."
 6. **Wait for Confirmation:** Pause and wait for the user to respond with "Go", "Ok", "Yes", or similar.
-7. **Phase 2: Generate Sub-Tasks:** Once confirmed, for each story create smaller, actionable sub-tasks. Ensure sub-tasks logically follow from dependencies and minimize merge conflicts by scoping changes. Each sub-task MUST include verification commands with expected results.
+7. **Phase 2: Generate Sub-Tasks:** Once confirmed, for each story create smaller, actionable sub-tasks. Ensure sub-tasks logically follow from dependencies and minimize merge conflicts by scoping changes. Each sub-task MUST include verification commands with expected results. A sub-task that changes Rust code inside an Anneal proof scope MUST include the `Spec.lean`/`Proof.lean` or `anneal/request.json` update plus a verification row: **Verify**: `just formal-verify` → exit 0; Receipt Schema v3 written. A sub-task introducing unsafe/FFI/critical invariant boundaries MUST either add/select a proof scope or record why the Anneal alpha cannot cover it plus the fallback evidence.
 8. **Identify Relevant Files:** Based on the tasks and PRD, identify potential files that will need to be created or modified. List these under the `Relevant Files` section, including corresponding test files if applicable.
 9. **Generate Final Output:** Combine the parent tasks, sub-tasks, relevant files, notes, and derived context into the final Markdown structure.
 10. **Save Task List:** Save each story document to `internal-docs/feature/todo/{slug}/tasks/` using the filename `tasks-[PRD-NAME-KEBAB-CASE]-[2-DIGIT-STORY-PHASE]-[3-DIGIT-STORY-PARALLEL-ID]-[STORY-NAME-KEBAB-CASE].md`.
@@ -828,6 +829,7 @@ One-paragraph description of the story, intent, and scope boundaries.
   | Build     | `pnpm build`          | exit 0          |
   | Tests     | `pnpm test`               | all pass        |
   | Lint      | `pnpm lint`           | exit 0          |
+  | Formal verify (only when an Anneal scope exists) | `just formal-verify` | exit 0; Receipt Schema v3 at `target/anneal/receipt.json` |
 
 ## Scope
 
@@ -850,6 +852,7 @@ Status conventions: mark in-progress with `[~]`, done with `[x]`, blocked with `
 
 - `path/to/file.mts` — why relevant
 - `path/to/file.test.mts` — tests for the above
+- `proof/Spec.lean` / `proof/Proof.lean` / `anneal/request.json` — only when this story touches a Rust proof scope
 
 ## Acceptance Criteria
 
@@ -871,6 +874,7 @@ format that matches the path type.
 - Unit: `bun run jest [optional/path]`
 - Lint: `bun run lint` (or equivalent)
 - Types: `bun run typecheck` (or equivalent)
+- Formal: `just formal-verify` when an Anneal proof scope exists; blocking once configured
 
 ## Observability
 
@@ -896,6 +900,7 @@ format that matches the path type.
 
 - [ ] All verification commands from sub-tasks pass
 - [ ] Code, tests, docs updated; CI green; dashboard and story file updated
+- [ ] If an Anneal scope covers the change: `just formal-verify` exits 0 and the story records receipt scope, assumptions, exclusions, taint, unverified required items, and residual caller obligations (or documents the unsupported alpha construct and fallback evidence)
 - [ ] No files outside in-scope list are modified (`git status`)
 
 ## STOP Conditions
@@ -903,6 +908,7 @@ format that matches the path type.
 Stop and report if:
 - The code at the documented locations doesn't match the excerpts
 - A sub-task verification fails twice after reasonable fix attempts
+- `cargo anneal verify` exits non-zero and the failure is not a documented unsupported alpha construct, or the only way to pass is weakening the specification/proof
 - The implementation requires touching an out-of-scope file
 - A dependency cannot be satisfied
 

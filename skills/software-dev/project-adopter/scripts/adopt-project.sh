@@ -792,10 +792,10 @@ bootstrap:
     @echo "Node.js project bootstrapped!"
 
 # Development loop - fails fast if any step fails
-loop: || (install build lint test dev)
+loop: install build lint test dev
 
 # Complete CI pipeline
-ci: || (install lint typecheck test build)
+ci: install lint typecheck test build
 
 # E2E tests (if Playwright is available)
 e2e:
@@ -811,7 +811,7 @@ create_rust_justfile() {
 
 	log_info "Creating Rust justfile"
 
-	cat >justfile <<EOF
+	cat >justfile <<'EOF'
 # Rust development targets
 
 default:
@@ -843,7 +843,7 @@ test-coverage:
 
 # Run linting
 lint:
-    cargo clippy -- -D warnings
+    cargo clippy --all-targets -- -D warnings
 
 # Format code
 format:
@@ -857,27 +857,65 @@ typecheck:
 run:
     cargo run
 
+# Run Anneal formal verification when proof artifacts are configured
+formal-verify:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p target/anneal
+    if [ -f anneal/request.json ]; then
+        cargo anneal verify --request anneal/request.json \
+            --receipt-out target/anneal/receipt.json
+    elif [ -f proof/Spec.lean ] && [ -f proof/Proof.lean ]; then
+        cargo anneal verify --manifest-path Cargo.toml \
+            --proof-dir proof \
+            --receipt-out target/anneal/receipt.json
+    else
+        echo "Anneal is not configured." >&2
+        echo "Create anneal/request.json or proof/Spec.lean + proof/Proof.lean first." >&2
+        echo "Run 'cargo anneal skill' for upstream authoring guidance." >&2
+        exit 2
+    fi
+
+# Full validation pipeline; Anneal is blocking once configured and otherwise an explicit skip
+validate:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo fmt -- --check
+    cargo clippy --all-targets -- -D warnings
+    cargo test
+    cargo doc --no-deps
+    cargo audit
+    cargo outdated --exit-code 0 || true
+    if [ -f anneal/request.json ] || { [ -f proof/Spec.lean ] && [ -f proof/Proof.lean ]; }; then
+        just formal-verify
+    elif [ "${ANNEAL_REQUIRED:-0}" = "1" ]; then
+        echo "ANNEAL_REQUIRED=1 but no Anneal request/proof configuration exists" >&2
+        exit 2
+    else
+        echo "Anneal formal verification not configured; skipping"
+    fi
+
 # Bootstrap project
 bootstrap:
     @just install
     @echo "Rust project bootstrapped!"
 
 # Development loop - fails fast if any step fails
-loop: || (install lint test build)
+loop: install lint test build
 
 # Complete CI pipeline
-ci: || (install lint typecheck test build)
+ci: install validate build
 
 # Security audit
 audit:
-    cargo audit || echo "cargo-audit not installed"
+    cargo audit
 
 # Update dependencies
 update:
     cargo update
 
 EOF
-	log_info "✓ Rust justfile created"
+	log_info "✓ Rust justfile created (with conditional Anneal formal verification lane)"
 }
 
 # Create Python justfile
@@ -954,10 +992,10 @@ bootstrap:
     @echo "Python project bootstrapped!"
 
 # Development loop - fails fast if any step fails
-loop: || (install lint test dev)
+loop: install lint test dev
 
 # Complete CI pipeline
-ci: || (install lint typecheck test build)
+ci: install lint typecheck test build
 
 EOF
 	log_info "✓ Python justfile created"
@@ -1024,10 +1062,10 @@ bootstrap:
     @echo "Go project bootstrapped!"
 
 # Development loop - fails fast if any step fails
-loop: || (install lint test build)
+loop: install lint test build
 
 # Complete CI pipeline
-ci: || (install lint typecheck test build)
+ci: install lint typecheck test build
 
 # Security audit
 audit:
@@ -1104,10 +1142,10 @@ bootstrap:
     @echo "Java project bootstrapped!"
 
 # Development loop - fails fast if any step fails
-loop: || (install compile test package)
+loop: install dev test build
 
 # Complete CI pipeline
-ci: || (install lint test package)
+ci: install lint test build
 
 # Security audit
 audit:
@@ -1165,13 +1203,13 @@ generate_devbox_json() {
 	parse_project_characteristics "$detected_characteristics"
 
 	# Base packages always included
-	local packages='["just"]'
+	local packages='"just"'
 	local language_packages=""
 	# Standard security & workflow packages — every adopted project gets secret scanning
 	# (git-secrets, gitleaks), incremental merge (git-imerge), and worktree-per-feature
 	# workflow tooling (treehouse). See SKILL.md step 3b.
-	local security_workflow='["git-secrets", "gitleaks", "git-imerge", "treehouse"]'
-	local ai_tools='["yq-go", "jq", "ripgrep", "fd", "bat"]'
+	local security_workflow='"git-secrets", "gitleaks", "git-imerge", "treehouse"'
+	local ai_tools='"yq-go", "jq", "ripgrep", "fd", "bat"'
 
 	# Add language-specific packages based on detection
 	if echo "$DETECTED_BUILD_SYSTEMS" | grep -q "pnpm\|npm\|yarn\|bun"; then
@@ -1190,7 +1228,7 @@ generate_devbox_json() {
 		fi
 
 	elif echo "$DETECTED_BUILD_SYSTEMS" | grep -q "cargo\|rust"; then
-		language_packages='"rustc", "cargo", "clippy", "rustfmt", "rust-analyzer"'
+		language_packages='"rustc", "cargo", "clippy", "rustfmt", "rust-analyzer", "cargo-audit", "cargo-outdated"'
 
 		# Add web-specific tooling for Rust web applications
 		if [[ "$DETECTED_APP_TYPE" == "web" ]] || [[ "$DETECTED_PROJECT_TYPE" == *"frontend-web"* ]] || [[ "$DETECTED_PROJECT_TYPE" == *"fullstack-web"* ]]; then
@@ -1242,7 +1280,17 @@ generate_devbox_json() {
 	# Combine all packages
 	local all_packages="[$packages, $security_workflow, $ai_tools"
 	if [[ -n "$language_packages" ]]; then
-		all_packages="[$packages, $security_workflow, $ai_tools, $language_packages]"
+		all_packages+=", $language_packages"
+	fi
+	all_packages+="]"
+
+	# Rust projects expose the validation and formal-verification lanes through
+	# devbox scripts as well as the normal just interface.
+	local rust_validation_scripts=""
+	if echo "$DETECTED_BUILD_SYSTEMS" | grep -q "cargo\|rust"; then
+		rust_validation_scripts=',
+    "validate": "just validate_impl",
+    "formal-verify": "just formal_verify_impl"'
 	fi
 
 	# Create devbox.json
@@ -1261,7 +1309,7 @@ generate_devbox_json() {
     "dev": "just dev_impl",
     "lint": "just lint_impl",
     "typecheck": "just typecheck_impl",
-    "clean": "just clean_impl"
+    "clean": "just clean_impl"$rust_validation_scripts
   }
 }
 EOF
@@ -1328,6 +1376,19 @@ bootstrap:
     just _devbox bootstrap_impl
 
 EOF
+
+	if echo "$detected_systems" | grep -q "cargo\|rust"; then
+		cat >>justfile <<'EOF'
+# Full validation pipeline, including conditional Anneal verification
+validate:
+    just _devbox validate_impl
+
+# Run Anneal formal verification when proof artifacts are configured
+formal-verify:
+    just _devbox formal_verify_impl
+
+EOF
+	fi
 
 	# Add language-specific bootstrap_impl
 	echo "bootstrap_impl:" >>justfile
@@ -1407,7 +1468,7 @@ EOF
 	if echo "$detected_systems" | grep -q "pnpm\|npm\|yarn\|bun"; then
 		echo "	pnpm run lint" >>justfile
 	elif echo "$detected_systems" | grep -q "cargo\|rust"; then
-		echo "	cargo clippy -- -D warnings" >>justfile
+		echo "	cargo clippy --all-targets -- -D warnings" >>justfile
 	elif echo "$detected_systems" | grep -q "poetry"; then
 		echo "	poetry run ruff check . || poetry run flake8 ." >>justfile
 	elif echo "$detected_systems" | grep -q "python"; then
@@ -1454,10 +1515,52 @@ EOF
 	fi
 	echo "" >>justfile
 
+	if echo "$detected_systems" | grep -q "cargo\|rust"; then
+		cat >>justfile <<'EOF'
+formal_verify_impl:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p target/anneal
+    if [ -f anneal/request.json ]; then
+        cargo anneal verify --request anneal/request.json --receipt-out target/anneal/receipt.json
+    elif [ -f proof/Spec.lean ] && [ -f proof/Proof.lean ]; then
+        cargo anneal verify --manifest-path Cargo.toml --proof-dir proof --receipt-out target/anneal/receipt.json
+    else
+        echo "Anneal is not configured." >&2
+        echo "Create anneal/request.json or proof/Spec.lean + proof/Proof.lean first." >&2
+        echo "Run 'cargo anneal skill' for upstream authoring guidance." >&2
+        exit 2
+    fi
+
+validate_impl:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo fmt -- --check
+    cargo clippy --all-targets -- -D warnings
+    cargo test
+    cargo doc --no-deps
+    cargo audit
+    cargo outdated --exit-code 0 || true
+    if [ -f anneal/request.json ] || { [ -f proof/Spec.lean ] && [ -f proof/Proof.lean ]; }; then
+        just formal_verify_impl
+    elif [ "${ANNEAL_REQUIRED:-0}" = "1" ]; then
+        echo "ANNEAL_REQUIRED=1 but no Anneal request/proof configuration exists" >&2
+        exit 2
+    else
+        echo "Anneal formal verification not configured; skipping"
+    fi
+
+EOF
+	fi
+
 	# Add loop targets
 	echo "# Development loop targets" >>justfile
-	echo "loop: || (bootstrap build test dev)" >>justfile
-	echo "ci: || (bootstrap lint typecheck test build)" >>justfile
+	echo "loop: bootstrap build test dev" >>justfile
+	if echo "$detected_systems" | grep -q "cargo\|rust"; then
+		echo "ci: bootstrap validate build" >>justfile
+	else
+		echo "ci: bootstrap lint typecheck test build" >>justfile
+	fi
 
 	log_info "✓ Integrated justfile created with language-specific *_impl targets"
 }
@@ -1513,7 +1616,7 @@ bootstrap:
     @echo "Project bootstrapped!"
 
 # Development loop
-loop: || (install build lint test dev)
+loop: install build lint test dev
 
 EOF
 	log_info "✓ Generic justfile created"
@@ -1915,5 +2018,7 @@ main() {
 	esac
 }
 
-# Run main function with all arguments
-main "$@"
+# Run main function with all arguments when executed directly.
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+	main "$@"
+fi

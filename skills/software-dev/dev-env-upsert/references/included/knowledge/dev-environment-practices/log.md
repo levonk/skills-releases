@@ -1,5 +1,17 @@
 # Directory Update Log
 
+## 2026-12-18
+
+* **Update**: Updated [just-recipes-for-rust.md](just-recipes-for-rust.md)
+  with the canonical `formal-verify` recipe and conditional `validate` wiring
+  for google/anneal. The lane is blocking once `anneal/request.json` or
+  `proof/Spec.lean` + `proof/Proof.lean` exists, skips explicitly otherwise,
+  honors `ANNEAL_REQUIRED=1`, writes a Receipt Schema v3 artifact, and rejects
+  use of `--fast-check` as evidence. Grounded against the upstream
+  google/anneal README and alpha guide on 2026-12-18.
+* **Update**: Updated [index.md](index.md) and [overview.md.tmpl](overview.md.tmpl)
+  summaries for the new verification target.
+
 ## 2026-12-15
 
 * **Add**: [varlock-env-schema-discipline.md](varlock-env-schema-discipline.md) —

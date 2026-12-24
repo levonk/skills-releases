@@ -40,11 +40,13 @@ git push origin feature-branch
 ```
 
 ### Quality Commands
+
 ```bash
 # Common quality gates (varies by project)
 just test                    # Run test suite
 just lint                    # Run linting
 just typecheck               # Run type checking
+just formal-verify           # Rust formal verification (blocking when Anneal artifacts exist)
 just build                   # Build project
 just security                # Run security scans
 ```
@@ -169,6 +171,7 @@ Track expertise that should be codified:
 - [ ] No linting errors
 - [ ] Type checking passes
 - [ ] Manual verification done
+- [ ] Anneal formal verification run or explicit skip recorded (Rust only); receipt inspected for scope, assumptions, exclusions, and taint
 - [ ] Dependencies handled
 
 ### Post-Completion Gates

@@ -100,7 +100,7 @@ get_environment_info() {
 	env=$(detect_environment)
 	case "$env" in
 	"direnv")
-        echo "Direnv (.envrc detected)"
+		echo "Direnv (.envrc detected)"
 		;;
 	"devbox")
 		echo "Devbox (devbox.json detected)"
@@ -627,6 +627,24 @@ command_exists_in_env() {
 	esac
 }
 
+# Run Rust formal verification when a proof scope is configured. Missing scope
+# is an explicit skip; configured scope is blocking. The Rust helper owns the
+# canonical invocation so this generic wrapper does not duplicate verifier logic.
+run_rust_formal_verification() {
+	if [[ ! -f "Cargo.toml" ]]; then
+		return 0
+	fi
+
+	local script_dir
+	script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+	if [[ ! -f "$script_dir/rust-loop-helper.sh" ]]; then
+		print_error "rust-loop-helper.sh not found; cannot run configured Anneal verification"
+		return 1
+	fi
+
+	bash "$script_dir/rust-loop-helper.sh" formal-verify
+}
+
 # Foundation check
 foundation_check() {
 	print_status "Running foundation checks..."
@@ -805,6 +823,16 @@ complete_work() {
 		print_warning "Manual verification required before completing ticket."
 	fi
 
+	# Anneal verification can use the direct cargo fallback even when just is
+	# unavailable, so keep this gate independent of the just-only quality block.
+	if [[ -f "Cargo.toml" ]]; then
+		print_status "Running conditional Anneal formal verification..."
+		if ! run_rust_formal_verification; then
+			print_error "Formal verification failed or missing required configuration - cannot complete ticket"
+			exit 1
+		fi
+	fi
+
 	echo "Add a completion note (press Enter to skip):"
 	read -r note
 	if [[ -n "$note" ]]; then
@@ -979,7 +1007,7 @@ show_help() {
 	echo "  foundation     Run foundation checks (Step 0)"
 	echo "  next           Get next ready ticket (Step 1)"
 	echo "  start <id>     Start work on ticket (Step 2)"
-	echo "  verify <id>    Run verification checks (Step 6)"
+	echo "  verify <id>    Run verification checks (Step 6; includes Rust formal verification when configured)"
 	echo "  audit <id>     Run ticket audit with coverage validation (Step 7)"
 	echo "  complete <id>  Mark ticket as ready (Step 8)"
 	echo "  close <id>     Mark ticket as closed (Step 8)"
@@ -990,7 +1018,7 @@ show_help() {
 	echo "  env            Show detected environment information"
 	echo "  cache-clear    Clear security scan cache"
 	echo "  cache-info     Show cache information"
-	echo "  validate       Validate work and run checks (alias for verify)"
+	echo "  validate       Validate work and run checks (alias for verify; includes conditional Anneal gate)"
 	echo "  reflect <id>   Reflection helper"
 	echo "  status         Show status overview"
 	echo "  no-tickets     Handle no tickets scenario"
@@ -1320,6 +1348,13 @@ run_verification() {
 		fi
 	else
 		print_warning "Just command not found. Manual type checking required."
+	fi
+
+	# Rust formal verification is conditional but blocking once configured.
+	if [[ -f "Cargo.toml" ]]; then
+		if ! run_rust_formal_verification; then
+			return 1
+		fi
 	fi
 
 	print_success "✓ Verification completed successfully"

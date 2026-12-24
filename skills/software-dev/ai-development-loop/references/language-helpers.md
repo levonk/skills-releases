@@ -85,6 +85,7 @@ Add/update/run tests and validate implementation:
 just test                     # Run tests
 just lint                     # Run linting
 just typecheck                # Run type checking
+just formal-verify            # Rust formal verification when Anneal artifacts exist
 # OR manual testing of the feature
 ```
 
@@ -92,6 +93,7 @@ just typecheck                # Run type checking
 - All tests must pass
 - No linting errors
 - Type checking passes
+- Rust: when `anneal/request.json` or `proof/Spec.lean` + `proof/Proof.lean` exists, `just formal-verify` passes; otherwise the skip is explicit. `ANNEAL_REQUIRED=1` makes missing configuration fail. `--fast-check` output (`UNVERIFIED_DEV_ONLY`) is development-only and never proof
 - Manual verification of functionality
 
 #### Step 7: Ticket Audit (Coverage Validation)

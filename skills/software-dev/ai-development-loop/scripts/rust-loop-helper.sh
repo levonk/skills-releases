@@ -5,10 +5,13 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
+YELLOW='\033[1;33m'
 NC='\033[0m'
 
 # Logging functions
@@ -24,9 +27,29 @@ log_error() {
 	echo -e "${RED}[ERROR]${NC} $1" >&2
 }
 
+print_status() {
+	log_info "$1"
+}
+
+print_success() {
+	echo -e "${GREEN}[SUCCESS]${NC} $1"
+}
+
+print_error() {
+	log_error "$1"
+}
+
+print_warn() {
+	echo -e "${YELLOW}[WARN]${NC} $1" >&2
+}
+
+print_warning() {
+	print_warn "$1"
+}
+
 # Detect if this is a Rust project
 detect_rust_project() {
-	[[ -f "Cargo.toml" ]] && [[ -f "Cargo.toml" ]]
+	[[ -f "Cargo.toml" ]]
 }
 
 # Detect the environment management system in use (Rust specific)
@@ -51,7 +74,7 @@ get_environment_info() {
 	env=$(detect_environment)
 	case "$env" in
 	"direnv")
-        echo "Direnv (.envrc detected)"
+		echo "Direnv (.envrc detected)"
 		;;
 	"devbox")
 		echo "Devbox (devbox.json detected)"
@@ -146,6 +169,69 @@ foundation_check() {
 	print_success "✓ Foundation checks passed"
 }
 
+# Return success when an Anneal verification scope is configured.
+anneal_scope_configured() {
+	[[ -f "anneal/request.json" ]] || { [[ -f "proof/Spec.lean" ]] && [[ -f "proof/Proof.lean" ]]; }
+}
+
+# Run Anneal formal verification when the project has a declared proof scope.
+# Missing scope is an explicit skip; configured scope is blocking.
+run_anneal_verification() {
+	if ! anneal_scope_configured; then
+		if [[ "${ANNEAL_REQUIRED:-0}" == "1" ]]; then
+			print_error "ANNEAL_REQUIRED=1 but no Anneal request/proof configuration exists"
+			return 1
+		fi
+		print_status "Anneal formal verification not configured; skipping"
+		return 0
+	fi
+
+	local project_justfile=""
+	if [[ -f "justfile" ]]; then
+		project_justfile="justfile"
+	elif [[ -f "Justfile" ]]; then
+		project_justfile="Justfile"
+	fi
+	if command_exists_in_env just && [[ -n "$project_justfile" ]] && grep -Eq '^formal-verify:' "$project_justfile"; then
+		log_step "Running: just formal-verify"
+		if run_command just formal-verify; then
+			print_success "✓ Anneal verification passed"
+			print_status "Inspect receipt: cargo anneal inspect target/anneal/receipt.json --allow-anneal-unstable=capture_alpha,mir_ast,mir_semantics,refinement"
+			print_status "Record receipt scope, assumptions, exclusions, sandbox, taint, unverified required items, and residual caller obligations"
+			return 0
+		fi
+		print_error "Anneal verification failed or is unsupported in this environment"
+		print_error "Do not treat --fast-check/UNVERIFIED_DEV_ONLY as proof; inspect the receipt and document fallback evidence if alpha coverage is unsupported"
+		return 1
+	fi
+
+	if ! command_exists_in_env cargo; then
+		print_error "cargo not available for configured Anneal verification"
+		return 1
+	fi
+
+	mkdir -p target/anneal
+	local anneal_args=(cargo anneal verify)
+	if [[ -f "anneal/request.json" ]]; then
+		anneal_args+=(--request anneal/request.json)
+	else
+		anneal_args+=(--manifest-path Cargo.toml --proof-dir proof)
+	fi
+	anneal_args+=(--receipt-out target/anneal/receipt.json)
+
+	log_step "Running Anneal formal verification"
+	if run_command "${anneal_args[@]}"; then
+		print_success "✓ Anneal verification passed"
+		print_status "Inspect receipt: cargo anneal inspect target/anneal/receipt.json --allow-anneal-unstable=capture_alpha,mir_ast,mir_semantics,refinement"
+		print_status "Record receipt scope, assumptions, exclusions, sandbox, taint, unverified required items, and residual caller obligations"
+		return 0
+	fi
+
+	print_error "Anneal verification failed or is unsupported in this environment"
+	print_error "Do not treat --fast-check/UNVERIFIED_DEV_ONLY as proof; inspect the receipt and document fallback evidence if alpha coverage is unsupported"
+	return 1
+}
+
 # Run iterative development loop using justfile targets
 iterative_development_loop() {
 	print_status "Starting iterative development loop..."
@@ -172,6 +258,11 @@ iterative_development_loop() {
 		fi
 	done
 
+	if ! run_anneal_verification; then
+		print_error "✗ formal verification failed"
+		return 1
+	fi
+
 	print_success "🎉 Iterative development loop completed!"
 }
 
@@ -189,6 +280,7 @@ show_help() {
 	echo "  close <id>     Mark ticket as closed"
 	echo "  show <id>      Show ticket details"
 	echo "  loop           Run iterative development loop"
+	echo "  formal-verify  Run conditional Anneal formal verification"
 	echo "  generate-justfile  Generate justfile for project type"
 	echo "  env            Show detected environment information"
 	echo "  validate       Validate work and run checks"
@@ -208,3 +300,69 @@ show_help() {
 	echo "  $0 reflect ja-1234"
 	echo "  $0 no-tickets"
 }
+
+# Validate Rust project prerequisites.
+validate_rust_project() {
+	if ! detect_rust_project; then
+		print_error "No Rust project detected (missing Cargo.toml)"
+		return 1
+	fi
+	print_success "✓ Rust project validation passed"
+}
+
+# Main execution. Ticket workflow commands are delegated to the generic helper;
+# this script owns only Rust-specific environment, loop, and verification logic.
+main() {
+	if [[ "${1:-}" == "--verbose" || "${1:-}" == "-v" ]]; then
+		shift
+	fi
+
+	local command="${1:-help}"
+	if [[ $# -gt 0 ]]; then
+		shift
+	fi
+
+	case "$command" in
+	"detect")
+		if detect_rust_project; then
+			print_success "Rust project detected"
+		else
+			print_error "No Rust project detected"
+			return 1
+		fi
+		;;
+	"foundation")
+		foundation_check
+		;;
+	"loop" | "run-loop" | "smart-loop")
+		validate_rust_project || return 1
+		iterative_development_loop
+		;;
+	"formal-verify")
+		validate_rust_project || return 1
+		run_anneal_verification
+		;;
+	"validate")
+		validate_rust_project
+		;;
+	"env" | "environment")
+		get_environment_info
+		;;
+	"next" | "start" | "complete" | "ready" | "close" | "show" | "list" | "verify" | "audit" | "generate-justfile" | "cache-clear" | "cache-info" | "reflect" | "status" | "no-tickets")
+		exec "$SCRIPT_DIR/dev-loop-helper.sh" "$command" "$@"
+		;;
+	"help" | "--help" | "-h")
+		show_help
+		;;
+	*)
+		print_error "Unknown command: $command"
+		echo
+		show_help
+		return 1
+		;;
+	esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+	main "$@"
+fi

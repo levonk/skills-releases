@@ -13,7 +13,8 @@ Projects are detected as Rust when they contain:
 
 ### Core Files
 - **devbox.json** - Environment with Rust packages
-- **justfile** - Rust-specific targets and commands
+- **justfile** - Rust-specific targets and commands, including conditional Anneal formal verification
+- **anneal/README.md** - Opt-in formal-verification lane setup and boundary documentation
 - **README.md** - Rust development setup guide
 - **AGENTS.md** - Rust AI agent configuration
 - **.envrc** - Rust environment configuration
@@ -49,30 +50,38 @@ The boilerplate provides a shared devbox package partial at
 `_shared/partials/devbox-partials/devbox-packages-rust.jinja` that both
 Rust templates (CLI and package) include. This ensures `cargo-audit` and
 `cargo-outdated` are always provisioned — the tools are part of the standard
-Rust devbox environment, not an optional addition.
+Rust devbox environment, not an optional addition. `cargo-anneal` is not
+preinstalled because it is alpha and must be pinned deliberately when a
+project chooses a proof scope.
 
 ## justfile Changes
 
 ### Standard Interface Targets
 ```just
-# Standard interface (uses devbox)
+# Standard interface (delegates into devbox through `_devbox`)
 dev:
-    devbox shell dev
+    just _devbox dev_impl
 
 build:
-    devbox shell build
+    just _devbox build_impl
 
 test:
-    devbox shell test
+    just _devbox test_impl
 
 lint:
-    devbox shell lint
+    just _devbox lint_impl
 
 typecheck:
-    devbox shell typecheck
+    just _devbox typecheck_impl
 
 clean:
-    devbox shell clean
+    just _devbox clean_impl
+
+validate:
+    just _devbox validate_impl
+
+formal-verify:
+    just _devbox formal_verify_impl
 ```
 
 ### Language-Specific *_impl Targets
@@ -82,13 +91,13 @@ dev_impl:
     cargo run
 
 build_impl:
-    cargo build
+    cargo build --release
 
 test_impl:
     cargo test
 
 lint_impl:
-    cargo clippy -- -D warnings
+    cargo clippy --all-targets -- -D warnings
 
 typecheck_impl:
     cargo check
@@ -99,54 +108,81 @@ clean_impl:
 bootstrap_impl:
     cargo build
     echo "Rust development environment ready!"
+
+formal_verify_impl:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p target/anneal
+    if [ -f anneal/request.json ]; then
+        cargo anneal verify --request anneal/request.json --receipt-out target/anneal/receipt.json
+    elif [ -f proof/Spec.lean ] && [ -f proof/Proof.lean ]; then
+        cargo anneal verify --manifest-path Cargo.toml --proof-dir proof --receipt-out target/anneal/receipt.json
+    else
+        echo "Anneal is not configured." >&2
+        echo "Create anneal/request.json or proof/Spec.lean + proof/Proof.lean first." >&2
+        echo "Run 'cargo anneal skill' for upstream authoring guidance." >&2
+        exit 2
+    fi
+
+validate_impl:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo fmt -- --check
+    cargo clippy --all-targets -- -D warnings
+    cargo test
+    cargo doc --no-deps
+    cargo audit
+    cargo outdated --exit-code 0 || true
+    if [ -f anneal/request.json ] || { [ -f proof/Spec.lean ] && [ -f proof/Proof.lean ]; }; then
+        just formal_verify_impl
+    elif [ "${ANNEAL_REQUIRED:-0}" = "1" ]; then
+        echo "ANNEAL_REQUIRED=1 but no Anneal request/proof configuration exists" >&2
+        exit 2
+    else
+        echo "Anneal formal verification not configured; skipping"
+    fi
 ```
 
 ### Additional Targets
 ```just
 # Development loop
-loop: || (bootstrap build test dev)
+loop: bootstrap build test dev
 
 # CI pipeline
-ci: || (bootstrap lint typecheck test build)
-
-# Release builds
-build-release:
-    cargo build --release
-
-# Documentation
-doc:
-    cargo doc --open
-
-# Security audit (blocking — vulnerable deps fail validation)
-audit:
-    cargo audit
-
-# Outdated check (non-blocking — reports drift, never aborts validate)
-outdated:
-    cargo outdated --exit-code 0 || true
-
-# Full validation pipeline (fmt, lint, test, doc, audit, outdated)
-validate:
-    just format-check
-    just lint
-    just test
-    just doc-no-open
-    just audit
-    just outdated
+ci: bootstrap validate build
 ```
 
 ### Validation Pipeline
 
-`just validate` runs the full 6-step pipeline. The first 5 steps are
-blocking — any failure aborts validate. The outdated check is non-blocking
-(`--exit-code 0` with `|| log_warn`) so drift reports never abort validate:
+`just validate` runs the base 6-step pipeline plus a conditional formal lane.
+The first 5 steps are blocking — any failure aborts validate. The outdated check is non-blocking
+(`--exit-code 0` with `|| true`) so drift reports never abort validate:
 
-1. `cargo fmt --check` (blocking)
-2. `cargo clippy -D warnings` (blocking)
+1. `cargo fmt -- --check` (blocking)
+2. `cargo clippy --all-targets -- -D warnings` (blocking)
 3. `cargo test` (blocking)
-4. `cargo doc` (blocking)
+4. `cargo doc --no-deps` (blocking)
 5. `cargo audit` (blocking — vulnerable deps fail validation)
 6. `cargo outdated --exit-code 0` (non-blocking — reports drift only)
+7. `cargo anneal verify` (conditional; blocking when `anneal/request.json` or
+   `proof/Spec.lean` + `proof/Proof.lean` exists)
+
+`formal-verify` writes `target/anneal/receipt.json` (Receipt Schema v3). The
+receipt must be inspected for selected-unit scope, assumptions, exclusions,
+and taint. `--fast-check` (exit 3) is development-only and never evidence.
+Anneal is alpha and currently constrained by platform, crate shape, and MIR
+coverage, so projects without a proof scope skip explicitly rather than run a
+green no-op.
+
+## Anneal Verification Lane
+
+Adoption creates `anneal/README.md` if absent. The file documents the two
+supported configuration shapes (`anneal/request.json` or root-level
+`proof/Spec.lean` + `proof/Proof.lean`), version-pinned setup, alpha/platform
+boundaries, and receipt reporting. It does not scaffold fake specs or proofs.
+A story that introduces or modifies code inside an Anneal proof scope must
+update the Lean spec/proof and run `just formal-verify`; unsupported alpha
+constructs need documented fallback evidence instead of silent bypass.
 
 ## Cargo.toml Surgical Changes
 
@@ -246,15 +282,15 @@ target/                  # Build output (auto-generated)
 ## Mode-Specific Differences
 
 ### Adopt Mode (Conservative)
-- **Essential packages only** - rustc, cargo, clippy, rustfmt, rust-analyzer
+- **Essential packages only** - rustc, cargo, clippy, rustfmt, rust-analyzer, cargo-audit, cargo-outdated
 - **Basic configuration** - Minimal rustfmt and clippy configs
-- **Standard commands** - build, test, run, check, clean
+- **Standard commands** - build, test, run, check, clean, validate, conditional formal-verify
 - **Preserves existing** - Won't override existing Cargo.toml sections
 
 ### Standardize Mode (Comprehensive)
-- **Full ecosystem** - Adds cargo-audit, cargo-outdated, cargo-deny, etc.
+- **Full ecosystem** - Adds cargo-deny, cargo-expand, cargo-flamegraph, and related analysis tools
 - **Complete configuration** - Comprehensive linting and formatting rules
-- **Advanced commands** - Security audit, dependency analysis, profiling
+- **Advanced commands** - Security audit, dependency analysis, profiling, conditional formal verification
 - **Standardizes** - Enforces our preferred Rust configurations
 
 ## Related Documentation

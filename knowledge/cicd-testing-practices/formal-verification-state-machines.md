@@ -5,8 +5,8 @@ description: Use TLA+ model checking for state-machine and concurrency propertie
 tags: [formal-verification, tla-plus, lean, state-machines, model-checking, proofs, testing, correctness]
 date:
   created: "2026-12-13"
-  knowledge-basis: "2026-12-13"
-  last-used: "2026-12-13"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 sources:
   - id: tla-plus-home
     resource: "https://lamport.azurewebsites.net/tla/tla.html"
@@ -20,6 +20,9 @@ sources:
   - id: cursor-pstack-create-formal-verification
     resource: "https://github.com/cursor/plugins/tree/main/pstack/skills/create-formal-verification-skill"
     title: "pstack create-formal-verification-skill — choose verification targets and generate project-local verification skills"
+  - id: google-anneal
+    resource: "https://github.com/google/anneal"
+    title: "google/anneal — formal verification for Rust"
 ---
 
 # Formal Verification for State Machines and Logic
@@ -44,6 +47,7 @@ cannot enumerate the important behavior.
 | Can events happen in a harmful order? | TLA+ with TLC | State-machine reachability, invariants, deadlock, concurrency/interleaving properties |
 | Must a logical step hold for every input or at every size? | Lean 4 proof | Machine-checked theorem, lemma dependencies, missing proof steps |
 | Does implementation behavior need bounded generated exploration? | Property-based testing or a code-level verifier | Properties over generated inputs or executable code paths |
+| Is this Rust code with a precise implementation-level contract? | google/anneal (alpha, scoped) | Rust program + Lean specification + Lean proof, with Receipt Schema v3 scope/assumption/taint reporting |
 | Is the property judgment-based or poorly specified? | None yet | First write a precise invariant or state machine |
 
 TLA+ is the default for modeling state machines and concurrent/distributed
@@ -74,6 +78,19 @@ substitute for precise requirements; a vague property cannot be proven.
    and the exact command needed to rerun it.
 8. **Keep it cheap to rerun** — one command, pinned tool versions, output in
    plain language, and runtime short enough for relevant changes.
+
+### Rust Implementation-Level Verification
+
+For Rust implementation contracts, use
+[Anneal Formal Verification](https://github.com/levonk/skills-releases/blob/main/knowledge/rust-development-practices/anneal-formal-verification.md)
+rather than treating Lean as an unstructured proof directory. Anneal connects
+the Rust program, out-of-line Lean specification, and proof, then emits a
+receipt describing exact scope, assumptions, exclusions, sandbox, and taint.
+Because Anneal is alpha and supports only a constrained subset/platform, use
+it when those constraints match the target; otherwise choose Miri, property
+testing, targeted tests, or review and document why formal coverage is absent.
+A configured Anneal lane is blocking for changes inside its scope, but it does
+not replace TLA+ reasoning about state orderings or ordinary tests.
 
 ### Statechart-Oriented Review
 
@@ -115,6 +132,8 @@ A useful verification artifact is:
   cheap enough, run it consistently in local and CI gates.
 - [Property-Based Testing (Rust)](property-based-testing-rust.md) — generated
   input exploration for code-level properties that do not need a full proof.
+- [Anneal Formal Verification](https://github.com/levonk/skills-releases/blob/main/knowledge/rust-development-practices/anneal-formal-verification.md) —
+  Rust-specific implementation-level proof lane and receipt rules.
 - [Testing Across Environments](testing-across-environments.md) — where
   formal verification fits in the broader pre-production and production test
   taxonomy.

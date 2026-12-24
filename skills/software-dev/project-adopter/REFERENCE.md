@@ -73,7 +73,10 @@ This skill is designed to work seamlessly with other skills in the ecosystem:
     "rustc",
     "cargo",
     "clippy",
-    "rustfmt"
+    "rustfmt",
+    "rust-analyzer",
+    "cargo-audit",
+    "cargo-outdated"
   ],
   "shell": {
     "init_hook": ["just bootstrap_impl"]
@@ -84,10 +87,15 @@ This skill is designed to work seamlessly with other skills in the ecosystem:
     "test": "just test_impl",
     "dev": "just dev_impl",
     "lint": "just lint_impl",
-    "clean": "just clean_impl"
+    "clean": "just clean_impl",
+    "validate": "just validate_impl",
+    "formal-verify": "just formal_verify_impl"
   }
 }
 ```
+
+`cargo-anneal` is intentionally not preinstalled: it is alpha and projects pin
+it deliberately when they choose a proof scope.
 
 #### Python
 ```json
@@ -192,23 +200,32 @@ clean_impl:
 ```just
 # Normal targets
 clean:
-    devbox shell clean
+    just _devbox clean_impl
 
 dev:
-    devbox shell dev
+    just _devbox dev_impl
 
 build:
-    devbox shell build
+    just _devbox build_impl
 
 test:
-    devbox shell test
+    just _devbox test_impl
 
 lint:
-    devbox shell lint
+    just _devbox lint_impl
+
+typecheck:
+    just _devbox typecheck_impl
+
+validate:
+    just _devbox validate_impl
+
+formal-verify:
+    just _devbox formal_verify_impl
 
 # Bootstrap
 bootstrap:
-    devbox shell bootstrap
+    just _devbox bootstrap_impl
 
 bootstrap_impl:
     cargo build
@@ -225,11 +242,53 @@ dev_impl:
     cargo run
 
 lint_impl:
-    cargo clippy
+    cargo clippy --all-targets -- -D warnings
+
+typecheck_impl:
+    cargo check
 
 clean_impl:
     cargo clean
+
+formal_verify_impl:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p target/anneal
+    if [ -f anneal/request.json ]; then
+        cargo anneal verify --request anneal/request.json --receipt-out target/anneal/receipt.json
+    elif [ -f proof/Spec.lean ] && [ -f proof/Proof.lean ]; then
+        cargo anneal verify --manifest-path Cargo.toml --proof-dir proof --receipt-out target/anneal/receipt.json
+    else
+        echo "Anneal is not configured." >&2
+        echo "Create anneal/request.json or proof/Spec.lean + proof/Proof.lean first." >&2
+        echo "Run 'cargo anneal skill' for upstream authoring guidance." >&2
+        exit 2
+    fi
+
+validate_impl:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cargo fmt -- --check
+    cargo clippy --all-targets -- -D warnings
+    cargo test
+    cargo doc --no-deps
+    cargo audit
+    cargo outdated --exit-code 0 || true
+    if [ -f anneal/request.json ] || { [ -f proof/Spec.lean ] && [ -f proof/Proof.lean ]; }; then
+        just formal_verify_impl
+    elif [ "${ANNEAL_REQUIRED:-0}" = "1" ]; then
+        echo "ANNEAL_REQUIRED=1 but no Anneal request/proof configuration exists" >&2
+        exit 2
+    else
+        echo "Anneal formal verification not configured; skipping"
+    fi
 ```
+
+`formal-verify` is the standard Rust verification interface. It is blocking
+when `anneal/request.json` or `proof/Spec.lean` + `proof/Proof.lean` exists,
+and validation skips explicitly otherwise. Anneal is alpha; never count
+`--fast-check` as a passing gate and always report receipt scope, assumptions,
+exclusions, and taint.
 
 #### Python
 ```just

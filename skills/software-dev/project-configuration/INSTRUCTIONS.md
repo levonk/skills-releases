@@ -1578,6 +1578,7 @@ starting, `[x]` when verified done, `[!]` if blocked.
 - [ ] For `--add-linting`: add `.eslintrc.js` without overwriting, add ESLint deps to devDependencies, add `lint` script without overwriting existing (Example 1)
 - [ ] For `--add-ci`: add `.github/workflows/ci.yml` based on detected language, configure CI to run existing test scripts (Example 3)
 - [ ] For `--add-dev-env`/`--add-devbox-support`: add `devbox.json` with detected packages, justfile with standard targets (without replacing Makefile), `.envrc` for direnv (Example 2)
+- [ ] For Rust projects, ensure the justfile has `validate` plus the conditional `formal-verify` lane: blocking when `anneal/request.json` or `proof/Spec.lean` + `proof/Proof.lean` exists, explicit skip otherwise, no universal alpha `cargo-anneal` install requirement (Boilerplate Integration)
 - [ ] Reference boilerplate templates for standard configuration patterns (Boilerplate Integration)
 - [ ] If adding the scan_secrets security enhancement: check for existing `.devin/hooks.v1.json`, merge (not overwrite) the PreToolUse hook entry, copy `scan_secrets.py` to `.devin/hooks/`, verify with `/hooks` (Optional Security Enhancement)
 - [ ] Validate existing functionality still works after configuration — tests, builds, and scripts run as before (Quality Checklist)
@@ -1614,6 +1615,7 @@ require the agent to check something the scripts cannot verify.
 - [ ] **[manual]** For `--add-linting`: `.eslintrc.js` (or equivalent) added without overwriting if exists, ESLint deps added to devDependencies, `lint` script added without overwriting existing scripts (Example 1)
 - [ ] **[manual]** For `--add-ci`: `.github/workflows/ci.yml` added based on detected language, CI configured to run existing test scripts (Example 3)
 - [ ] **[manual]** For `--add-dev-env`/`--add-devbox-support`: `devbox.json` added with detected packages, justfile added with standard targets (without replacing Makefile if exists), `.envrc` added for direnv (Example 2)
+- [ ] **[manual]** Rust justfiles include `validate` and conditional `formal-verify` wiring without overwriting established targets or requiring Anneal where no proof scope exists (Boilerplate Integration)
 - [ ] **[manual]** Boilerplate templates were referenced for standard configuration patterns (Quality Checklist, Boilerplate Integration)
 
 ### Validation

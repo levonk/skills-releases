@@ -74,10 +74,10 @@ bootstrap_impl:
 ### Additional Targets
 ```just
 # Development loop
-loop: || (bootstrap build test dev)
+loop: bootstrap build test dev
 
 # CI pipeline
-ci: || (bootstrap lint typecheck test build)
+ci: bootstrap lint typecheck test build
 
 # Module management
 tidy:

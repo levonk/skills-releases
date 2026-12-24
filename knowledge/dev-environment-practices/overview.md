@@ -5,8 +5,8 @@ description: Synthesis of dev environment practices — Nix foundations, devbox 
 tags: [dev-environment, nix, devbox, direnv, just, developer-experience, package-management, varlock, environment-variables, overview, synthesis]
 date:
   created: "2026-07-18"
-  knowledge-basis: "2026-12-15"
-  last-used: "2026-12-15"
+  knowledge-basis: "2026-12-22"
+  last-used: "2026-12-22"
 sources:
   - id: adr-20251219001-nix-direnv-dev-environment
     resource: internal-docs/adr/adr-20251219001-nix-direnv-dev-environment.md
@@ -170,7 +170,7 @@ Each phase has practices that prevent specific failure modes:
 | Cross-Platform | [Per-Platform Devbox Package Entries](devbox-per-platform-packages.md) | Package builds on most platforms but fails on one (e.g., x86_64-darwin); per-platform object entries keep devbox functional everywhere without pinning the entire nixpkgs to an older revision |
 | Quality | [Mandatory Testing Workflow](mandatory-testing-workflow.md) | Untested changes, regressions, missing quality gates |
 | Scripts | [Shell Scripting Best Practices](shell-scripting-best-practices.md) | Unsafe shell scripts, missing dry-runs, untested scripts, dirty repo state |
-| Rust Recipes | [Just Recipes for Rust](just-recipes-for-rust.md) | Inconsistent justfile recipes across Rust projects, missing workspace-aware targets |
+| Rust Recipes | [Just Recipes for Rust](just-recipes-for-rust.md) | Inconsistent justfile recipes across Rust projects, missing workspace-aware and formal-verification targets |
 | Rust Toolchain | [Devbox Rust Versions](devbox-rust-versions.md) | Unpinned Rust toolchain, drift across developers, missing components |
 | Rust direnv | [Direnv Rustup Toolchains](direnv-rustup-toolchains.md) | Manual toolchain switching, stale CARGO_HOME, slow direnv loading |
 | Multi-Language | [Multi-Language Devbox](multi-language-devbox.md) | PATH conflicts between Rust/Node/Python, missing tree-sitter grammar support |
